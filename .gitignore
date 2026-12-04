@@ -33,3 +33,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Configuração local de ferramentas
+.claude/settings.local.json
