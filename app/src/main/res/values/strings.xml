@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt">
+    <string name="app_name">Capixalma</string>
+    <string name="tagline">A liberdade de continuar sendo.</string>
+    <string name="shell_status">Em preparação. A comunicação essencial chega na próxima etapa.</string>
+</resources>
