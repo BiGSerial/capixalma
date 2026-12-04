@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema de plataforma só para a janela; a interface é desenhada pelo Compose. -->
+    <style name="Theme.Capixalma" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
