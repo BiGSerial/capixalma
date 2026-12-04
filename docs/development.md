@@ -1,0 +1,56 @@
+# Ambiente de desenvolvimento
+
+## Requisitos
+- JDK 21 (o Gradle procura automaticamente, conforme `gradle/gradle-daemon-jvm.properties`).
+- Android SDK com `platforms;android-37.1` e build-tools 36+. O AGP baixa o que faltar se as licenças estiverem aceitas.
+- Android Studio estável recente, compatível com AGP 9.3.
+
+Toolchain e justificativas: [ADR 0002](adr/0002-toolchain.md).
+
+## Comandos
+```bash
+./gradlew assembleDebug test lint          # Definition of Done local
+./gradlew assembleDebugAndroidTest         # compila testes instrumentados
+./gradlew connectedDebugAndroidTest        # executa com dispositivo/emulador conectado
+./gradlew assembleRelease && scripts/check-manifest-permissions.sh
+```
+No Windows (PowerShell/cmd), use `gradlew.bat` com os mesmos argumentos.
+
+APKs: `app/build/outputs/apk/`. O build debug usa `applicationId` `br.com.capixalma.debug` e pode ser instalado junto com o release.
+
+## Linux / WSL2
+1. Instale o JDK 21 (`sudo apt install openjdk-21-jdk`).
+2. Instale o SDK em `~/Android/Sdk` (cmdline-tools) e crie `local.properties` com `sdk.dir=/home/<usuário>/Android/Sdk` (o arquivo é ignorado pelo Git).
+3. Mantenha o repositório no sistema de arquivos do Linux (`~/...`), e não em `/mnt/c`. O I/O é muito mais rápido e os finais de linha ficam corretos.
+4. `.gitattributes` força LF e mantém `gradlew.bat` em CRLF.
+
+## Windows + Android Studio
+- Abra a pasta do projeto. Com o código no WSL, use `\\wsl$\<distro>\home\...`, ou um clone separado no Windows, porque builds via `\\wsl$` são lentos.
+- A IDE usa o mesmo wrapper e o mesmo catálogo de versões. Não aceite sugestões de upgrade do AGP pela IDE sem atualizar a ADR e a verificação de dependências.
+
+## ADB a partir do WSL
+O WSL2 não enxerga USB diretamente. Opções:
+1. **ADB do Windows** (mais simples): use `/mnt/c/Users/<usuário>/AppData/Local/Android/Sdk/platform-tools/adb.exe` no WSL. Não rode dois servidores ADB ao mesmo tempo: o do Windows e o do Linux disputam a porta 5037.
+2. **usbipd-win**: `usbipd bind`/`usbipd attach --wsl` encaminha o tablet ao Linux. Depois, use o `adb` do SDK Linux.
+3. **Depuração por Wi-Fi** (Android 11+): `adb pair`/`adb connect` na mesma rede local.
+
+Instalar e abrir: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+
+### Coleta do SM-P619 (sem identificadores únicos)
+```bash
+adb shell getprop ro.product.model
+adb shell getprop ro.build.version.sdk
+adb shell getprop ro.product.cpu.abilist
+adb shell getprop ro.soc.model
+adb shell head -3 /proc/meminfo
+```
+Não registre serial, IMEI, `ro.serialno`, contas nem outros identificadores únicos.
+
+## Atualizar dependências
+1. Altere `gradle/libs.versions.toml` (ou aceite o PR do Dependabot).
+2. Confirme a compatibilidade nas tabelas oficiais (AGP, Kotlin) e na data de publicação.
+3. Regenere a verificação e revise o diff:
+   ```bash
+   ./gradlew --write-verification-metadata sha256 assembleDebug test lint assembleDebugAndroidTest assembleRelease
+   ```
+4. Atualize a ADR 0002.
