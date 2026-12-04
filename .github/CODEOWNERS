@@ -1,0 +1,7 @@
+# Toda alteração exige revisão do mantenedor.
+* @BiGSerial
+
+# Arquivos sensíveis: governança, licença, segurança e automações.
+/.github/   @BiGSerial
+/LICENSE    @BiGSerial
+/SECURITY.md @BiGSerial
