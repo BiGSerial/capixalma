@@ -4,3 +4,14 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  # PRs de Gradle falham na verificação de dependências até o mantenedor
+  # regenerar gradle/verification-metadata.xml (revisão humana intencional).
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      androidx:
+        patterns: ["androidx.*"]
+      kotlin-agp:
+        patterns: ["org.jetbrains.kotlin*", "com.android.*"]
