@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Permissões mínimas: somente leitura do código.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, testes e lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Ações fixadas por SHA de commit (tag no comentário), atualizadas pelo Dependabot.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Valida o checksum do gradle-wrapper.jar e gerencia o cache do Gradle.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Build, testes unitários e lint
+        run: ./gradlew assembleDebug test lint assembleDebugAndroidTest assembleRelease --stacktrace
+
+      - name: Auditar permissões do manifesto
+        run: scripts/check-manifest-permissions.sh
