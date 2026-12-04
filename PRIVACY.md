@@ -1,0 +1,2 @@
+# Privacidade
+Sem conta, publicidade, analytics ou transmissão de conteúdo no MVP. Dados de comunicação locais; histórico e aprendizado pessoal opcionais e revogáveis. Câmera processada em memória, sem gravação padrão. Voz personalizada e qualquer exportação exigem consentimento específico. Excluir dados pessoais de logs, crash reports, backups automáticos e Git. Permissões mínimas e solicitadas no contexto. Implementar exclusão e exportação controlada. Revisar LGPD e segurança antes de distribuição pública; este documento define requisitos, não certifica conformidade.
