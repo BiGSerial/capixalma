@@ -1,0 +1,24 @@
+name: Relatar um problema
+description: Algo não funciona como esperado
+labels: ["bug"]
+body:
+  - type: textarea
+    id: o-que-aconteceu
+    attributes:
+      label: O que aconteceu?
+      description: Descreva o problema e o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      placeholder: "1. Abra... 2. Toque em... 3. Veja o erro"
+  - type: input
+    id: aparelho
+    attributes:
+      label: Aparelho e versão do Android
+      placeholder: "Galaxy Tab S6 Lite, Android 14"
+  - type: markdown
+    attributes:
+      value: "Não inclua dados pessoais ou de saúde de ninguém neste relato."

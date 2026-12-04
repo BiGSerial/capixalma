@@ -1,2 +1,16 @@
-# Segurança
-Não publique vulnerabilidades com dados pessoais em issues públicas. Use canal privado do mantenedor ou GitHub private vulnerability reporting quando habilitado. Não envie gravações ou conversas reais. Validar entradas e importações, evitar segredos no código, verificar dependências e checksums, assinar releases. Falhas de IA/câmera devem preservar comunicação manual. O aplicativo não substitui sistemas de emergência. Canal privado e processo de resposta precisam ser configurados antes da release.
+# Política de Segurança
+
+Este projeto pode lidar com informações sensíveis de pessoas com condições neurodegenerativas. Levamos segurança e privacidade a sério.
+
+## Como reportar uma vulnerabilidade
+
+**Não abra uma issue pública.** Use o reporte privado do GitHub:
+[Reportar vulnerabilidade](https://github.com/BiGSerial/capixalma/security/advisories/new)
+
+Descreva o problema, como reproduzi-lo e o impacto possível. Responderemos assim que possível; este é um projeto mantido por voluntários.
+
+## O que consideramos vulnerabilidade
+
+- Vazamento ou envio indevido de dados pessoais ou de saúde
+- Execução de código, acesso não autorizado ou quebra de isolamento do aplicativo
+- Segredos, chaves ou credenciais expostos no repositório
