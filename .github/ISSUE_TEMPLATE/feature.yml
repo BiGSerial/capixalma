@@ -1,0 +1,24 @@
+name: Sugerir uma melhoria
+description: Ideia para facilitar a comunicação de quem usa o aplicativo
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: necessidade
+    attributes:
+      label: Qual necessidade de comunicação isso resolve?
+      description: Conte a situação de uso, sem expor dados pessoais.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como poderia funcionar?
+  - type: checkboxes
+    id: principios
+    attributes:
+      label: Princípios do projeto
+      options:
+        - label: Mantém o aplicativo gratuito, livre e de baixo custo
+          required: true
+        - label: Roda em tablets acessíveis como o Galaxy Tab S6 Lite
+          required: true
