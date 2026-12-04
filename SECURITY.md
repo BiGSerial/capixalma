@@ -1,0 +1,2 @@
+# Segurança
+Não publique vulnerabilidades com dados pessoais em issues públicas. Use canal privado do mantenedor ou GitHub private vulnerability reporting quando habilitado. Não envie gravações ou conversas reais. Validar entradas e importações, evitar segredos no código, verificar dependências e checksums, assinar releases. Falhas de IA/câmera devem preservar comunicação manual. O aplicativo não substitui sistemas de emergência. Canal privado e processo de resposta precisam ser configurados antes da release.
