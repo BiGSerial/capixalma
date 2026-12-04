@@ -1,0 +1,2 @@
+# Contribuições
+Contribuições são bem-vindas sob GPL v3 conforme LICENSE. Abra issue para mudanças relevantes; branch e PR com descrição, testes e impacto de acessibilidade/privacidade. Use dados sintéticos. Respeite autoria e licenças de terceiros. Não introduza cobrança ou dependência obrigatória de serviços externos. O mantenedor revisa mudanças. Trate participantes com respeito; discriminação, assédio e exposição de dados pessoais não são aceitos.
