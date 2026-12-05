@@ -2,10 +2,7 @@ package br.com.capixalma
 
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -91,11 +88,9 @@ class MainScreenTest {
     }
 
     @Test
-    fun apagarTudoPedeConfirmacaoEDesfazRecupera() {
+    fun apagarTudoApagaDiretoEDesfazRecupera() {
         tapKey("A")
         compose.onNodeWithText("Apagar tudo").performClick()
-        compose.onNodeWithText("Apagar todo o texto?").assertIsDisplayed()
-        compose.onNode(hasText("Apagar") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithContentDescription("Área de texto vazia").assertIsDisplayed()
 
         compose.onNodeWithText("Desfazer").performClick()

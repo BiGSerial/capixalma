@@ -157,15 +157,11 @@ class CommunicationViewModelTest {
     }
 
     @Test
-    fun `apagar tudo exige confirmação e pode ser desfeito`() = runTest {
+    fun `apagar tudo apaga sem confirmação e pode ser desfeito`() = runTest {
         val vm = viewModel()
         vm.type("x")
 
-        vm.requestClear()
-        assertTrue(vm.state.value.confirmClear)
-        assertEquals("x", vm.state.value.editor?.text)
-
-        vm.confirmClear(true)
+        vm.clearAll()
         assertEquals("", vm.state.value.editor?.text)
         vm.undo()
         assertEquals("x", vm.state.value.editor?.text)

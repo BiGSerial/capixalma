@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -107,23 +105,6 @@ fun MainScreen(
         }
     }
 
-    if (state.confirmClear) {
-        AlertDialog(
-            onDismissRequest = { viewModel.confirmClear(false) },
-            title = { Text(stringResource(R.string.clear_confirm_title)) },
-            text = { Text(stringResource(R.string.clear_confirm_text)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.confirmClear(true) }, modifier = Modifier.heightIn(min = MinTarget)) {
-                    Text(stringResource(R.string.clear_confirm_yes))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.confirmClear(false) }, modifier = Modifier.heightIn(min = MinTarget)) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
 }
 
 @Composable
@@ -184,7 +165,7 @@ private fun ComposerBlock(
                 modifier = Modifier.weight(2f),
             )
             BigButton(stringResource(R.string.action_stop), viewModel::stopSpeaking, Modifier.weight(1f), enabled = state.speech.speaking)
-            BigButton(stringResource(R.string.action_clear), viewModel::requestClear, Modifier.weight(1f), enabled = hasText)
+            BigButton(stringResource(R.string.action_clear), viewModel::clearAll, Modifier.weight(1f), enabled = hasText)
         }
     }
 }

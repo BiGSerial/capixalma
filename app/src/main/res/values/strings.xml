@@ -23,9 +23,6 @@
     <string name="composer_text_a11y">Texto: %1$s</string>
     <string name="composer_cursor_a11y">Cursor na posição %1$d de %2$d</string>
     <string name="composer_selection_a11y">%1$d caracteres selecionados</string>
-    <string name="clear_confirm_title">Apagar todo o texto?</string>
-    <string name="clear_confirm_text">Você pode recuperar com Desfazer.</string>
-    <string name="clear_confirm_yes">Apagar</string>
 
     <!-- Edição -->
     <string name="edit_left">◀ Cursor</string>
