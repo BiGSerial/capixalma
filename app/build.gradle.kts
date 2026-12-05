@@ -72,6 +72,18 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        jniLibs {
+            // Runtime Piper (sherpa-onnx + onnxruntime) só para arm64-v8a (SM-P619 e maioria
+            // dos aparelhos Android 12+). Nas outras ABIs o app segue com Android TTS.
+            excludes += setOf(
+                "lib/armeabi-v7a/libsherpa-onnx-jni.so",
+                "lib/x86/libsherpa-onnx-jni.so",
+                "lib/x86/libonnxruntime.so",
+                "lib/x86_64/libsherpa-onnx-jni.so",
+            )
+            // Comprime as bibliotecas nativas no APK (download menor; extraídas na instalação).
+            useLegacyPackaging = true
+        }
     }
 
     lint {
@@ -96,6 +108,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:data"))
     implementation(project(":engine:speech"))
+    implementation(project(":engine:piper"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
     implementation(libs.androidx.core.ktx)

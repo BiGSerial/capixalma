@@ -2,6 +2,7 @@ package br.com.capixalma.core.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import br.com.capixalma.core.data.settings.DataStoreSettingsRepository
+import br.com.capixalma.core.domain.settings.Synthesizer
 import br.com.capixalma.core.domain.settings.TargetSize
 import br.com.capixalma.core.domain.settings.ThemeMode
 import br.com.capixalma.core.domain.settings.UserSettings
@@ -37,5 +38,18 @@ class DataStoreSettingsRepositoryTest {
         assertEquals(TargetSize.EXTRA_LARGE, saved.targetSize)
         assertEquals(2.0f, saved.textScale)
         assertEquals(true, saved.phraseTapSpeaks)
+    }
+
+    @Test
+    fun `grava e remove a voz Piper escolhida`() = runTest {
+        val repo = repository()
+
+        repo.update { it.copy(synthesizer = Synthesizer.PIPER, piperVoiceId = "pt_BR-cadu-medium", piperIntonationVariation = 3f) }
+        assertEquals("pt_BR-cadu-medium", repo.settings.first().piperVoiceId)
+        assertEquals(1.0f, repo.settings.first().piperIntonationVariation)
+
+        repo.update { it.copy(piperVoiceId = null) }
+        assertEquals(null, repo.settings.first().piperVoiceId)
+        assertEquals(Synthesizer.PIPER, repo.settings.first().synthesizer)
     }
 }

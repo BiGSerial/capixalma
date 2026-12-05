@@ -36,6 +36,7 @@ import br.com.capixalma.R
 import br.com.capixalma.communication.CommunicationUiState
 import br.com.capixalma.communication.CommunicationViewModel
 import br.com.capixalma.core.domain.input.InputAction
+import br.com.capixalma.core.domain.settings.Synthesizer
 import br.com.capixalma.core.domain.settings.TargetSize
 import br.com.capixalma.core.domain.settings.ThemeMode
 import br.com.capixalma.core.domain.settings.UserSettings
@@ -56,6 +57,8 @@ fun SettingsScreen(
     state: CommunicationUiState,
     speechStatus: SpeechStatus,
     speech: TtsSpeechEngine,
+    voice: VoiceUiState,
+    voiceActions: VoiceActions,
     viewModel: CommunicationViewModel,
     onBack: () -> Unit,
 ) {
@@ -124,29 +127,32 @@ fun SettingsScreen(
             )
 
             Section(stringResource(R.string.settings_voice))
-            Text(describe(speechStatus), style = MaterialTheme.typography.titleMedium)
+            VoiceSection(settings, voice, voiceActions)
             Stepper(
                 label = stringResource(R.string.settings_speech_rate),
                 value = "${(settings.speechRate * 100).roundToInt()}%",
                 onDecrease = { viewModel.updateSettings { it.copy(speechRate = step(it.speechRate, -0.1f, UserSettings.SPEECH_RANGE)) } },
                 onIncrease = { viewModel.updateSettings { it.copy(speechRate = step(it.speechRate, 0.1f, UserSettings.SPEECH_RANGE)) } },
             )
-            Stepper(
-                label = stringResource(R.string.settings_speech_pitch),
-                value = "${(settings.speechPitch * 100).roundToInt()}%",
-                onDecrease = { viewModel.updateSettings { it.copy(speechPitch = step(it.speechPitch, -0.1f, UserSettings.SPEECH_RANGE)) } },
-                onIncrease = { viewModel.updateSettings { it.copy(speechPitch = step(it.speechPitch, 0.1f, UserSettings.SPEECH_RANGE)) } },
-            )
+            if (settings.synthesizer == Synthesizer.ANDROID) {
+                // Tom só existe no Android TTS; o Piper não oferece esse controle.
+                Stepper(
+                    label = stringResource(R.string.settings_speech_pitch),
+                    value = "${(settings.speechPitch * 100).roundToInt()}%",
+                    onDecrease = { viewModel.updateSettings { it.copy(speechPitch = step(it.speechPitch, -0.1f, UserSettings.SPEECH_RANGE)) } },
+                    onIncrease = { viewModel.updateSettings { it.copy(speechPitch = step(it.speechPitch, 0.1f, UserSettings.SPEECH_RANGE)) } },
+                )
+            }
             val sample = stringResource(R.string.settings_voice_sample)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BigButton(
                     stringResource(R.string.settings_voice_test),
                     { viewModel.speakText(sample, InputAction.Speak) },
                     Modifier.weight(1f),
-                    enabled = speechStatus is SpeechStatus.Ready,
                 )
                 BigButton(stringResource(R.string.settings_voice_retry), speech::start, Modifier.weight(1f))
             }
+            Text(stringResource(R.string.settings_android_tts_status, describeAndroid(speechStatus)), style = MaterialTheme.typography.bodyLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BigButton(
                     stringResource(R.string.settings_voice_system),
@@ -183,7 +189,7 @@ private fun step(value: Float, delta: Float, range: ClosedFloatingPointRange<Flo
     ((value + delta) * 10).roundToInt().div(10f).coerceIn(range)
 
 @Composable
-private fun describe(status: SpeechStatus): String = when (status) {
+internal fun describeAndroid(status: SpeechStatus): String = when (status) {
     SpeechStatus.Initializing -> stringResource(R.string.speech_initializing)
     is SpeechStatus.Ready -> stringResource(
         R.string.speech_ready,
@@ -204,7 +210,7 @@ private fun Section(title: String) {
 }
 
 @Composable
-private fun Stepper(label: String, value: String, onDecrease: () -> Unit, onIncrease: () -> Unit) {
+internal fun Stepper(label: String, value: String, onDecrease: () -> Unit, onIncrease: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         val decrease = stringResource(R.string.decrease, label)
@@ -224,7 +230,7 @@ private fun Stepper(label: String, value: String, onDecrease: () -> Unit, onIncr
 }
 
 @Composable
-private fun <T> Choice(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T> Choice(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

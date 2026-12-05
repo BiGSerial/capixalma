@@ -4,6 +4,9 @@ import kotlinx.coroutines.flow.Flow
 
 public enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Sintetizador preferido. O Android TTS continua como contingência em qualquer caso. */
+public enum class Synthesizer { ANDROID, PIPER }
+
 /** Altura dos alvos principais, em dp. O mínimo absoluto continua 48dp. */
 public enum class TargetSize(public val dp: Int) { STANDARD(64), LARGE(80), EXTRA_LARGE(96) }
 
@@ -17,10 +20,17 @@ public data class UserSettings(
     /** Desligado por padrão: tocar em frase só insere no texto. */
     val phraseTapSpeaks: Boolean = false,
     val autoCapitalize: Boolean = true,
+    val synthesizer: Synthesizer = Synthesizer.ANDROID,
+    /** Voz Piper escolhida (id do catálogo), ou null. */
+    val piperVoiceId: String? = null,
+    /** Parâmetros reais do modelo VITS (noise_scale e noise_w); não são "emoções". */
+    val piperIntonationVariation: Float = 0.667f,
+    val piperRhythmVariation: Float = 0.8f,
 ) {
     public companion object {
         public val TEXT_SCALE_RANGE: ClosedFloatingPointRange<Float> = 0.8f..2.0f
         public val SPEECH_RANGE: ClosedFloatingPointRange<Float> = 0.5f..2.0f
+        public val PIPER_VARIATION_RANGE: ClosedFloatingPointRange<Float> = 0.0f..1.0f
     }
 
     /** Garante valores dentro dos limites, mesmo vindos de armazenamento corrompido. */
@@ -28,6 +38,8 @@ public data class UserSettings(
         textScale = textScale.coerceIn(TEXT_SCALE_RANGE),
         speechRate = speechRate.coerceIn(SPEECH_RANGE),
         speechPitch = speechPitch.coerceIn(SPEECH_RANGE),
+        piperIntonationVariation = piperIntonationVariation.coerceIn(PIPER_VARIATION_RANGE),
+        piperRhythmVariation = piperRhythmVariation.coerceIn(PIPER_VARIATION_RANGE),
     )
 }
 
