@@ -1,0 +1,162 @@
+package br.com.capixalma.engine.prediction
+
+import br.com.capixalma.core.domain.prediction.PredictionContext
+import br.com.capixalma.core.domain.prediction.PredictionRequest
+import br.com.capixalma.core.domain.prediction.SpeakerGender
+import br.com.capixalma.core.domain.prediction.Suggestion
+import br.com.capixalma.core.domain.prediction.SuggestionKind
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+class RulePredictionEngineTest {
+    private val engine = SharedEngine.engine
+
+    private fun suggest(text: String, limit: Int = 12, context: PredictionContext = PredictionContext()): List<Suggestion> =
+        runBlocking { engine.suggest(PredictionRequest("pt-BR", text, revision = 1, cursor = text.length, limit = limit, context = context)) }
+
+    private fun words(text: String, limit: Int = 12, context: PredictionContext = PredictionContext()) =
+        suggest(text, limit, context).filterNot { it.kind.isPunctuation }.map { it.text }
+
+    private fun bestMark(text: String) = suggest(text).filter { it.kind.isPunctuation }.maxBy { it.score }.text
+
+    /** Constrói a frase só escolhendo sugestões, como o usuário faria sem teclado. */
+    private fun build(vararg steps: String, limit: Int = 12): String {
+        var text = ""
+        for (step in steps) {
+            val all = suggest(text, limit)
+            val choice = all.firstOrNull { it.text == step }
+                ?: fail("'$step' não sugerido após '$text': ${all.map { it.text }}")
+            val before = text.substring(0, choice.replacementRange.start).let { if (choice.kind.isPunctuation) it.trimEnd() else it }
+            val lead = if (!choice.kind.isPunctuation && before.isNotEmpty() && !before.endsWith(" ")) " " else ""
+            text = before + lead + choice.text + " " + text.substring(choice.replacementRange.endExclusive)
+            text = text.replace("  ", " ")
+        }
+        return text.trim()
+    }
+
+    @Test
+    fun `constrói os exemplos da especificação sem teclado`() {
+        assertEquals("Eu gostaria de beber um copo de água.", build("Eu", "gostaria de", "beber", "um", "copo de água", "."))
+        assertEquals("Estou com dor na cabeça.", build("Estou", "com", "dor", "na", "cabeça", "."))
+        assertEquals("Você pode me ajudar?", build("Você", "pode", "me ajudar", "?"))
+    }
+
+    @Test
+    fun `inícios variados aparecem com a tela vazia`() {
+        val start = words("")
+        listOf("Eu", "Você", "Nós", "Quero", "Preciso", "Estou", "Não").forEach { assertTrue(it in start, "$it ausente em $start") }
+        assertTrue(start.any { it in setOf("Onde", "Que", "O que", "Como") }, "sem pergunta em $start")
+        assertTrue(start.any { it in setOf("Bom dia", "Oi", "Tudo bem") }, "sem saudação em $start")
+    }
+
+    @Test
+    fun `conjuga o verbo pela pessoa do sujeito`() {
+        assertTrue("quero" in words("Eu "))
+        assertTrue("quer" in words("Você "))
+        assertTrue("queremos" in words("Nós ") || "estamos" in words("Nós "))
+        assertTrue("querem" in words("Eles ", limit = 16) || "estão" in words("Eles ", limit = 16))
+        assertFalse("quero" in words("Você "))
+        assertFalse("quer" in words("Eu "))
+    }
+
+    @Test
+    fun `negação mantém a conjugação do sujeito`() {
+        assertTrue("quero" in words("Eu não "))
+        assertTrue("quer" in words("Você não "))
+        assertTrue("quero" in words("Não "))
+        assertTrue("não" in words("Eu ").map { it.lowercase() })
+    }
+
+    @Test
+    fun `perguntas sugerem interrogação`() {
+        assertEquals("?", bestMark("Você pode me ajudar "))
+        assertEquals("?", bestMark("Onde está minha mãe "))
+        assertEquals(".", bestMark("Eu quero água "))
+    }
+
+    @Test
+    fun `concordância de gênero e número`() {
+        val ela = words("Ela está ", limit = 16)
+        assertTrue("cansada" in ela, "$ela")
+        assertFalse("cansado" in ela)
+        val nos = words("Nós estamos ", limit = 16)
+        assertTrue("cansados" in nos || "cansadas" in nos, "$nos")
+        assertFalse("cansado" in nos)
+        val a = words("Eu quero a ", limit = 16)
+        assertTrue("água" in a, "$a")
+        assertFalse("remédio" in a)
+        val os = words("Eu quero os ", limit = 16)
+        assertTrue(os.all { word -> word.endsWith("s") }, "$os")
+    }
+
+    @Test
+    fun `gênero de quem fala ordena sem bloquear`() {
+        val feminine = words("Eu estou ", limit = 16, context = PredictionContext(speakerGender = SpeakerGender.FEMININE))
+        assertTrue("cansada" in feminine && "cansado" in feminine)
+        assertTrue(feminine.indexOf("cansada") < feminine.indexOf("cansado"))
+        val masculine = words("Eu estou ", limit = 16, context = PredictionContext(speakerGender = SpeakerGender.MASCULINE))
+        assertTrue(masculine.indexOf("cansado") < masculine.indexOf("cansada"))
+    }
+
+    @Test
+    fun `contração substitui a preposição escolhida`() {
+        val after = suggest("Estou com dor em ")
+        val na = after.firstOrNull { it.text == "na" } ?: fail("sem 'na': ${after.map { it.text }}")
+        assertEquals(SuggestionKind.CONTRACTION, na.kind)
+        assertEquals("Estou com dor ".length, na.replacementRange.start)
+        assertTrue(suggest("Preciso de ").any { it.text == "do" && it.replacementRange.start == "Preciso ".length })
+    }
+
+    @Test
+    fun `completa prefixo digitado sem acento`() {
+        assertTrue("água" in words("Eu quero ag"))
+        val partial = suggest("Eu quero ag").first { it.text == "água" }
+        assertEquals("Eu quero ".length, partial.replacementRange.start)
+        assertTrue("cansado" in words("Estou cans") || "cansada" in words("Estou cans"))
+    }
+
+    @Test
+    fun `frase não prevista não bloqueia nem falha`() {
+        val unknown = suggest("Xablau zum ")
+        assertTrue(unknown.isNotEmpty())
+        // Prefixo sem correspondência: nenhuma sugestão de palavra, mas o teclado continua valendo.
+        assertTrue(words("Eu quero zzz").isEmpty())
+    }
+
+    @Test
+    fun `maiúscula no início de frase respeita a preferência`() {
+        assertTrue("Eu" in words(""))
+        assertTrue("eu" in words("", context = PredictionContext(capitalizeSentenceStart = false)))
+        assertTrue(words("Estou bem. ").contains("Eu"))
+    }
+
+    @Test
+    fun `ids estáveis e resultado determinístico`() {
+        val a = suggest("Eu quero ")
+        val b = suggest("Eu quero ")
+        assertEquals(a.map { it.id to it.score }, b.map { it.id to it.score })
+        assertEquals(a.map { it.id }.toSet().size, a.size)
+    }
+
+    @Test
+    fun `respeita o limite e devolve as quatro pontuações`() {
+        val all = suggest("Eu quero ", limit = 6)
+        assertEquals(6, all.count { !it.kind.isPunctuation })
+        assertEquals(setOf(".", "?", "!", ","), all.filter { it.kind.isPunctuation }.map { it.text }.toSet())
+        assertTrue(suggest("").none { it.kind.isPunctuation })
+    }
+
+    @Test
+    fun `outro idioma não recebe sugestões`() = runBlocking {
+        assertTrue(engine.suggest(PredictionRequest("en-US", "I ", 1, 2, 5)).isEmpty())
+    }
+}
+
+/** Motor compartilhado entre testes (léxico carregado uma vez). */
+internal object SharedEngine {
+    val engine: RulePredictionEngine by lazy { RulePredictionEngine().also { it.warmUp() } }
+}
