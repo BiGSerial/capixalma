@@ -70,7 +70,6 @@ android {
         warningsAsErrors = true
         checkDependencies = true
         checkReleaseBuilds = true
-        sarifReport = true
         // Atualizações de versão são tratadas pelo Dependabot com revisão humana;
         // esses checks dependem de rede/estado externo e tornariam o lint não determinístico.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
