@@ -42,6 +42,14 @@ android {
             )
             // Sem signingConfig: chaves nunca entram no repositório.
         }
+        // Igual ao release (R8, sem depuração), assinado com a chave de debug local.
+        // Só para medir desempenho real no aparelho; nunca distribuir.
+        create("profile") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".profile"
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
@@ -51,6 +59,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Não embutir o bloco de metadados de dependências cifrado para o Google Play.
@@ -62,6 +71,18 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+        jniLibs {
+            // Runtime Piper (sherpa-onnx + onnxruntime) só para arm64-v8a (SM-P619 e maioria
+            // dos aparelhos Android 12+). Nas outras ABIs o app segue com Android TTS.
+            excludes += setOf(
+                "lib/armeabi-v7a/libsherpa-onnx-jni.so",
+                "lib/x86/libsherpa-onnx-jni.so",
+                "lib/x86/libonnxruntime.so",
+                "lib/x86_64/libsherpa-onnx-jni.so",
+            )
+            // Comprime as bibliotecas nativas no APK (download menor; extraídas na instalação).
+            useLegacyPackaging = true
         }
     }
 
@@ -85,6 +106,11 @@ kotlin {
 
 dependencies {
     implementation(project(":core:domain"))
+    implementation(project(":core:data"))
+    implementation(project(":engine:speech"))
+    implementation(project(":engine:piper"))
+    implementation(project(":engine:prediction"))
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -99,5 +125,11 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4.accessibility)
+    androidTestImplementation(libs.kotlin.test.junit)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

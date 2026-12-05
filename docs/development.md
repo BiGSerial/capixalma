@@ -13,6 +13,12 @@ Toolchain e justificativas: [ADR 0002](adr/0002-toolchain.md).
 ./gradlew assembleDebugAndroidTest         # compila testes instrumentados
 ./gradlew connectedDebugAndroidTest        # executa com dispositivo/emulador conectado
 ./gradlew assembleRelease && scripts/check-manifest-permissions.sh
+./gradlew assembleProfile                   # release otimizado assinado com chave debug, só para medir
+```
+Testes instrumentados existem em `:app` (UI Compose com checagens de acessibilidade) e `:core:data` (Room, schema, upsert). Pelo ADB do Windows:
+```bash
+adb.exe shell am instrument -w -r br.com.capixalma.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb.exe shell am instrument -w -r br.com.capixalma.core.data.test/androidx.test.runner.AndroidJUnitRunner
 ```
 No Windows (PowerShell/cmd), use `gradlew.bat` com os mesmos argumentos.
 
@@ -56,6 +62,20 @@ adb shell head -3 /proc/meminfo
 ```
 Não registre serial, IMEI, `ro.serialno`, contas nem outros identificadores únicos.
 
+## Vozes Piper (opcional)
+Os pacotes de voz não ficam no repositório nem no APK. Para gerá-los a partir dos releases oficiais do sherpa-onnx, conferindo o SHA-256 de cada arquivo:
+```bash
+python3 -I scripts/voice_packages.py --out build/voice-packages --cache build/voice-cache
+# --catalog imprime os hashes para regenerar engine/piper/.../VoiceCatalogData.kt
+```
+No app, em Ajustes, toque em "Instalar pacote de voz…" e escolha o ZIP. Benchmark no aparelho, fora do CI:
+```bash
+adb push build/voice-packages/*.zip /sdcard/Android/data/br.com.capixalma.debug/files/voice-packages/
+adb shell am instrument -w -e class br.com.capixalma.VoiceBenchmarkTest \
+  br.com.capixalma.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb pull /sdcard/Android/data/br.com.capixalma.debug/files/bench build/bench
+```
+
 ## Atualizar dependências
 1. Altere `gradle/libs.versions.toml` (ou aceite o PR do Dependabot).
 2. Confirme a compatibilidade nas tabelas oficiais (AGP, Kotlin) e na data de publicação.
@@ -70,3 +90,8 @@ Não registre serial, IMEI, `ro.serialno`, contas nem outros identificadores ún
    ```
    Confira os artefatos novos no diff contra os checksums publicados no repositório de origem.
 4. Atualize a ADR 0002.
+
+## Predição (ADR 0008)
+- `./gradlew :engine:prediction:test` roda as regras, o léxico e a avaliação de economia de ações (relatório em `engine/prediction/build/reports/prediction-eval.txt`).
+- O léxico (`pt-BR.lex`) e o corpus semente (`pt-BR.seed`) ficam em `engine/prediction/src/main/resources/br/com/capixalma/engine/prediction/`. Ao editá-los, mantenha o cabeçalho de versão e licença e rode a avaliação: sugestões úteis e economia não devem cair sem justificativa.
+- Benchmark no aparelho: `PredictionBenchmarkTest` (com tela desbloqueada). Os comandos estão em `docs/predictive-communication-report.md`.

@@ -1,0 +1,32 @@
+# Conjunto de avaliação (não usado no ranking): frases que NÃO estão no corpus-semente.
+# Mede economia de ações e taxa de sugestões úteis; escrito à mão, sem dados pessoais.
+Eu quero beber um suco.
+Eu preciso de um travesseiro.
+Estou com dor no joelho.
+Estou com dor na garganta.
+Você pode trazer o remédio?
+Você pode chamar minha filha?
+Eu gostaria de comer uma sopa.
+Eu gostaria de ouvir música.
+Nós estamos cansados.
+Ela está com fome.
+Eles querem sair.
+Não quero dormir agora.
+Eu não estou com fome.
+Onde está meu óculos?
+Quando você vai voltar?
+Eu quero assistir um filme.
+Estou com muito frio.
+A água está quente.
+Minha perna dói.
+Eu quero ir para a cama.
+Pode desligar a televisão?
+Eu estou com medo.
+Eu quero falar com o médico.
+Estou feliz hoje.
+Eu preciso trocar a fralda.
+Você quer ver a foto?
+Eu quero comer pão.
+Eu preciso tomar banho.
+Vamos ver o jardim?
+Eu gosto de café.
