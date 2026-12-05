@@ -34,6 +34,14 @@ O WSL2 não enxerga USB diretamente. Opções:
 2. **usbipd-win**: `usbipd bind`/`usbipd attach --wsl` encaminha o tablet ao Linux. Depois, use o `adb` do SDK Linux.
 3. **Depuração por Wi-Fi** (Android 11+): `adb pair`/`adb connect` na mesma rede local.
 
+Executar o teste instrumentado com o ADB do Windows:
+```bash
+adb.exe install -r -t <caminho Windows>\\app-debug.apk
+adb.exe install -r -t <caminho Windows>\\app-debug-androidTest.apk
+adb.exe shell am instrument -w -r br.com.capixalma.debug.test/androidx.test.runner.AndroidJUnitRunner
+```
+O `adb.exe` precisa de caminhos Windows (`wslpath -w`). Copiar os APKs para `%TEMP%` evita lentidão com `\\wsl$`.
+
 Instalar e abrir: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Coleta do SM-P619 (sem identificadores únicos)
