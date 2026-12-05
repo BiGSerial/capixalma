@@ -20,7 +20,7 @@ Data: 2026-12-04. Branch: `feature/sprint-001-communication` (base `developed`).
 - **Referências documentais:**
   - `libs.versions.toml` apontava para `docs/toolchain.md`, que não existe; corrigido para `docs/adr/0002-toolchain.md`.
   - `CLAUDE.md` e `AGENTS.md` listavam só o ADR 0001 e diziam "somente Sprint 000". Agora apontam para todos os ADRs e para o plano da sprint autorizada. Nenhuma outra regra foi alterada.
-  - O número do ADR desta sprint passou de 0004 para 0005, porque o mantenedor publicou o ADR 0004 durante a sprint.
+  - O número do ADR desta sprint passou de 0004 para 0006, porque o mantenedor publicou os ADRs 0004 e 0005 durante a sprint.
 - **Diagnóstico do TTS:** `tts_default_synth = null` só indica que o padrão nunca foi alterado. O aparelho tem os motores Samsung (`com.samsung.SMT`, com pacote `lang_pt_br` instalado) e Google. O app escolheu **Samsung, voz `pt-BR-SMTf00`, offline**.
 - **Texto preservado com voz indisponível:** coberto por testes unitários e verificado no aparelho (ver Falha de TTS).
 
