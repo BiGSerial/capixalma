@@ -1,0 +1,10 @@
+# Dependências diretas do benchmark (ferramenta de desenvolvimento; nada disso vai para o app).
+# Versões exatas e transitivas: ml/requirements.lock.txt.
+# PyTorch para GPU NVIDIA Blackwell (RTX 50xx) exige rodas CUDA 12.8: --index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0
+transformers==5.26.0
+peft==0.22.0
+accelerate==1.16.0
+safetensors==0.8.0
+huggingface_hub==2.6.0
+numpy==2.5.5
