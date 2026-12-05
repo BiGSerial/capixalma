@@ -47,6 +47,11 @@ internal class AudioTrackSink : AudioSink {
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .setBufferSizeInBytes(sampleRate * 4 / 2) // ~0,5 s
                 .build()
+                .apply {
+                    // Por padrão o fluxo só começa a tocar com o buffer cheio (~0,5 s). Falas
+                    // curtas como "Sim" geram menos que isso e ficariam presas em silêncio.
+                    setStartThresholdInFrames(sampleRate * START_THRESHOLD_MS / 1000)
+                }
         }
         track?.run {
             pause()
@@ -64,7 +69,18 @@ internal class AudioTrackSink : AudioSink {
 
     override fun drain(cancelled: () -> Boolean) {
         val t = track ?: return
-        while (!cancelled() && t.playbackHeadPosition.toLong() < written && t.playState == AudioTrack.PLAYSTATE_PLAYING) {
+        var lastHead = -1L
+        var stalledMs = 0L
+        while (!cancelled() && t.playState == AudioTrack.PLAYSTATE_PLAYING) {
+            val head = t.playbackHeadPosition.toLong()
+            if (head >= written) break
+            // Proteção: se a reprodução não avança, encerra em vez de prender a fala para sempre.
+            stalledMs = if (head == lastHead) stalledMs + DRAIN_POLL_MS else 0
+            if (stalledMs >= STALL_TIMEOUT_MS) {
+                stop()
+                break
+            }
+            lastHead = head
             Thread.sleep(DRAIN_POLL_MS)
         }
     }
@@ -83,5 +99,7 @@ internal class AudioTrackSink : AudioSink {
 
     private companion object {
         const val DRAIN_POLL_MS = 20L
+        const val STALL_TIMEOUT_MS = 1_000L
+        const val START_THRESHOLD_MS = 20
     }
 }
