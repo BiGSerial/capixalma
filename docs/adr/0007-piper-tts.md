@@ -25,6 +25,11 @@ O ADR 0005 autorizou a prova de conceito e a integração condicionada do Piper 
 - O instalador rejeita entradas com `..`, caminhos absolutos, arquivos fora do catálogo e tamanho acima do esperado. Ele não executa nada do pacote, extrai para um diretório temporário e só o promove depois de verificar tudo.
 - `scripts/voice_packages.py` baixa os tarballs oficiais de `k2-fsa/sherpa-onnx` (release `tts-models`), confere o SHA-256 fixado e gera ZIPs determinísticos. Em 2026-12-04, os 6 ZIPs regenerados tiveram exatamente os `packageSha256` do catálogo.
 
+### Saída de áudio
+`AudioTrack` em modo stream, PCM float, com buffer de cerca de 0,5 s.
+- O limite de início foi reduzido para 20 ms (`setStartThresholdInFrames`). Com o padrão, o fluxo só começava a tocar com o buffer cheio, e falas mais curtas que ele ("Sim", "Não") ficavam presas em silêncio, sem nunca terminar. O defeito foi observado no SM-P619 e a correção, verificada ali: 5 de 5 toques em Sim/Não concluídos, com 1º áudio entre 98 e 359 ms.
+- O `drain` também desiste se a reprodução ficar parada por 1 s, para que nenhuma fala fique presa.
+
 ## Licenças
 | Componente | Licença | Observação |
 |---|---|---|
