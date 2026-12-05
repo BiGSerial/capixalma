@@ -1,4 +1,4 @@
-# ADR 0005 — Comunicação essencial (Sprint 001)
+# ADR 0006 — Comunicação essencial (Sprint 001)
 Status: proposta para revisão do mantenedor. Data: 2026-12-04.
 
 ## Contexto
