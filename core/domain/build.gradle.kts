@@ -18,6 +18,9 @@ kotlin {
 }
 
 dependencies {
+    // Flow nos contratos (InputAdapter, SpeechEngine), conforme docs/architecture.md.
+    api(libs.kotlinx.coroutines.core)
+
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
 }

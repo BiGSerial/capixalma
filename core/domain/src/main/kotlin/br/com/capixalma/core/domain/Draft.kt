@@ -1,5 +1,7 @@
 package br.com.capixalma.core.domain
 
+import br.com.capixalma.core.domain.prediction.Suggestion
+
 /**
  * Rascunho em composição. Cada edição aceita incrementa [revision], permitindo
  * descartar sugestões calculadas sobre um texto que já mudou (docs/architecture.md).
@@ -26,6 +28,10 @@ public data class Draft(
             ),
         )
     }
+
+    /** Aceita uma sugestão somente se ela foi calculada para a revisão atual. */
+    public fun accept(suggestion: Suggestion): EditResult =
+        replace(suggestion.replacementRange, suggestion.text, expectedRevision = suggestion.revision)
 }
 
 /** Intervalo semiaberto `[start, endExclusive)` sobre o texto do rascunho. */
