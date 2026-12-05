@@ -15,6 +15,9 @@ Ferramentas de **desenvolvimento** para `docs/roadmap/llm-prediction-preparation
 | `scripts/fetch_models.py` | download manual das revisões fixadas, com conferência de hash |
 | `scripts/train_lora.py` | ajuste LoRA experimental (divisão `train`; parada antecipada por `validation`) |
 | `scripts/run_benchmark.py` | comparação lexical × base × instruct × LoRA |
+| `aacbench/contract.py` | filtro de contrato (fora do modelo) e motor híbrido lexical + LLM |
+| `aacbench/llamacpp.py` | motor GGUF via `llama-server` local, para medir a qualidade do modelo quantizado |
+| `device/` | PoC no aparelho via adb (fora do APK): build do llama.cpp, conversão GGUF, medição |
 | `tests/` | testes das métricas e do simulador (`python3 -I -m unittest discover -s ml/tests`) |
 
 ## Reproduzir
@@ -35,6 +38,16 @@ ml/.venv/bin/python ml/scripts/fetch_models.py
 ml/.venv/bin/python ml/scripts/train_lora.py --model ml/models/Qwen3-0.6B-Base@da87bfb608c1 --out ml/runs/lora-seed-v2
 ml/.venv/bin/python ml/scripts/run_benchmark.py --out ml/runs/bench-v1
 ml/.venv/bin/python ml/scripts/run_benchmark.py --engines base-int8-cpu --k 3 --splits test --out ml/runs/bench-int8
+
+# 5. Rodada 2: ramos de custo fixo, filtro e híbrido (teste + adversariais)
+ml/.venv/bin/python ml/scripts/run_benchmark.py --engines lexical,lora-branch,lora-branch-filtered,base-branch-filtered,hybrid --splits test --out ml/runs/bench-v2
+ml/.venv/bin/python ml/scripts/run_benchmark.py --engines lora-branch-cpu4 --k 12 --splits test --out ml/runs/bench-v2-cpu4
+
+# 6. PoC no SM-P619 (NDK 30.0.16248370 e CMake 4.1.2 via sdkmanager; nada vai para o APK)
+ml/device/build_llama_android.sh
+ml/device/convert_gguf.sh
+ml/.venv/bin/python ml/scripts/run_benchmark.py --engines lora-gguf-Q4_K_M,lora-gguf-Q8_0 --splits test --out ml/runs/bench-v2-gguf
+ADB=adb ml/device/run_device_bench.sh 10   # apaga /data/local/tmp/capixalma-llm ao final
 ```
 
 ## Como os motores são comparados
@@ -48,10 +61,12 @@ ml/.venv/bin/python ml/scripts/run_benchmark.py --engines base-int8-cpu --k 3 --
   - `lora` (base + adaptador);
   - `base-int8-cpu` (quantização dinâmica int8 na CPU, aproximação de qualidade, **não** o runtime Android).
   
-  Busca em feixe determinística. As sugestões intercalam frase completa e próxima palavra.
+  Busca em feixe determinística (rodada 1) ou **decodificação por ramos** (`*-branch`, rodada 2): um prefill, as 6 palavras iniciais mais prováveis viram 6 ramos estendidos em lote por até 8 tokens e cortados em até 4 palavras, com custo fixo por chamada. As sugestões intercalam frase completa e próxima palavra.
+- **`*-filtered`:** aplica o filtro de contrato antes de exibir; **`hybrid`:** lexical preenche a tela, e o LoRA filtrado ocupa 25% das posições.
 - **Métricas:** ações por frase e economia frente ao teclado; "útil na 1ª tela" (alguma sugestão avança rumo a alguma referência); chrF da melhor sugestão da 1ª tela; alertas automáticos (texto confirmado alterado, números, nomes, links, eco do prompt, outro idioma, termos proibidos); quase-duplicatas; latência por chamada e pico de memória.
 
 ## Regras
 - Sem dados pessoais: só conjuntos sintéticos escritos para o projeto. O validador recusa e-mail, telefone, CPF e links.
 - Sem credenciais, sem upload, sem telemetria: `HF_HUB_OFFLINE=1`, `HF_HUB_DISABLE_TELEMETRY=1`. Também `USE_HUB_KERNELS=NO`, porque o transformers 5 baixaria e executaria kernels do Hub por padrão.
-- Treino e avaliação só na máquina de desenvolvimento, nunca no tablet.
+- Treino e avaliação de qualidade só na máquina de desenvolvimento. No tablet, só a medição de custo (`ml/device/`), em `/data/local/tmp`, apagada ao final; nada é instalado no app.
+- `ml/vendor/` (llama.cpp v1.1.1, MIT) e os GGUF em `ml/runs/gguf/` ficam fora do Git.

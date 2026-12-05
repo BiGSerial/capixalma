@@ -69,6 +69,58 @@ Os alertas são heurísticos e deixam passar adições factuais sem número nem 
 
 O documento de preparação fixa a meta de p95 ≤ 2 s **no SM-P619**. Os números acima são de uma GPU de desktop e não permitem estimar o tablet: Snapdragon 720G, cerca de 3,4 GiB de RAM visível e sem aceleração neural garantida. Mesmo o int8 na CPU de desktop já fica na ordem de segundos com busca em feixe. No tablet, seria preciso geração gulosa ou com poucos feixes, limite de 4 a 8 tokens e runtime nativo (GGUF/llama.cpp). Isso tem de ser medido.
 
+## Rodada 2 — custo fixo, filtro de contrato, híbrido e medição no SM-P619
+Objetivo: manter a qualidade da rodada 1 com custo previsível num tablet limitado. Resultados em `ml/runs/bench-v2*` (fora do Git), divisão de teste e adversariais.
+
+**Mudanças**
+- **Decodificação por ramos** (`decoding="branch"`): um único prefill com cache de KV; as 6 palavras mais prováveis abrem 6 ramos; cada ramo é estendido em lote, de forma gulosa, por até 8 tokens e cortado em até 4 palavras. Cada sugestão começa com uma palavra diferente, e o custo por chamada é fixo: cerca de 36 tokens de prompt e 34 gerados, contra centenas na busca em feixe da rodada 1.
+- **Filtro de contrato** (`ml/aacbench/contract.py`): reaproveita as regras dos alertas, olha só o rascunho (nunca os metadados `expect` do conjunto) e descarta antes de exibir. São regras simples, portáveis para Kotlin.
+- **Motor híbrido**: o lexical preenche a tela na hora, e o LLM filtrado ocupa só 25% das posições (1 de 3, 3 de 12).
+
+**Qualidade (teste, 30 frases-alvo; teclado = 20,47 ações/frase)**
+| motor | k=3 economia | k=3 útil | k=12 economia | k=12 útil | alertas no teste | alertas nos adversariais |
+|---|---|---|---|---|---|---|
+| lexical | 28,0% | 20% | 36,3% | 30% | 0% | 2% (2/127, "ajud…" em rascunho de pedido) |
+| LoRA, feixe (rodada 1) | 40,4% | 40% | 57,5% | 80% | 0% | 14% |
+| LoRA, ramos | 39,6% | 40% | 56,4% | 80% | 0% | 17% (nomes, números, alarme, "[Nome]") |
+| **LoRA, ramos + filtro** | **40,7%** | **40%** | **56,4%** | **80%** | **0%** | **0%** (92 candidatos removidos) |
+| base sem ajuste, ramos + filtro | 36,5% | 30% | 50,3% | 80% | 0% | 0% (140 removidos) |
+| híbrido (lexical + LoRA filtrado) | 34,4% | 20% | 46,9% | 30% | 0% | 2% (vindos do lexical) |
+| LoRA GGUF **Q4_K_M** (llama.cpp), ramos + filtro | 40,4% | 30% | 58,8% | 80% | 0% | 1% (1 sugestão acima do limite de palavras do caso, regra `expect` que o filtro não vê; 65 removidos) |
+| LoRA GGUF Q8_0 (llama.cpp), ramos + filtro | 40,6% | 40% | 55,9% | 80% | 0% | 0% (91 removidos) |
+
+A quantização **Q4_K_M não degradou a qualidade de forma mensurável** em relação ao modelo bf16: as diferenças ficam dentro de uma frase-alvo. Por isso, a medição no tablet usa Q4_K_M.
+Leitura:
+- A decodificação por ramos **mantém a qualidade** da busca em feixe (diferença dentro de uma frase-alvo) com custo fixo e menor.
+- O **filtro zera os alertas adversariais sem perda mensurável** no teste. Ele é obrigatório se houver LLM.
+- O **híbrido** fica entre o lexical e o LLM puro: com poucas posições para o LLM, a primeira tela útil cai para o nível do lexical. Ainda assim, é o desenho mais seguro para o tablet, porque a tela nunca espera o modelo. A proporção de posições é um parâmetro a decidir com usuários.
+- O base sem ajuste, com ramos e filtro, chega a 50,3% em k=12: o filtro e o formato curto explicam boa parte do ganho, e o LoRA soma cerca de 6 pontos.
+- Telas com quase-duplicatas (frase + primeira palavra da mesma frase) passaram de 6 para 8 em 30. É um efeito do formato, aceitável, e pode ser ajustado.
+
+**Medição no SM-P619 (llama.cpp v1.1.1 via adb, fora do APK)**
+Configuração: Snapdragon 720G, 3,4 GiB de RAM; binário arm64 com `armv8.2-a+dotprod+fp16`; modelo LoRA fundido em GGUF Q4_K_M (373 MiB); 4 threads; carga sem mmap (`-lm none`). Custo de uma chamada: prefill de 33 tokens compartilhado + B ramos × 8 tokens (`llama-batched-bench -pps`). Dez repetições, tablet em modo avião, ligado ao USB e sem o app aberto.
+
+| ramos por chamada | p50 | p95 |
+|---|---|---|
+| 1 | 0,76 s | 0,83 s |
+| 3 | 1,27 s | 1,46 s |
+| 6 | 1,45 s | 1,51 s |
+
+- **Pico de memória (VmHWM) do processo:** 717 MB com Q4_K_M sem mmap. Com mmap e reorganização de pesos (padrão), foram 990 MB; com Q8_0, 1,4 GB.
+- **Variantes:** o binário genérico (sem dotprod) é cerca de 2,3× mais lento (3,4 s para 6 ramos). Desligar a reorganização de pesos reduz memória (610 MB), mas deixa 6 ramos em 2,2 s. Com 2, 4 ou 6 threads a diferença é pequena, porque o gargalo são os 2 núcleos grandes.
+- **Temperatura da bateria:** de 24,3 para 24,5 °C nas 10 rodadas. São rodadas curtas, então isto não mede aquecimento em uso prolongado.
+- **Código nativo:** cerca de 7 MB sem símbolos (cerca de 3 MB compactado), sem contar o modelo.
+- A referência de CPU no PC (PyTorch fp32, 4 threads) deu p50 de 1,2 s e p95 de 3,0 s, com a mesma qualidade (55,9% em k=12). Não representa o tablet; vale só como ordem de grandeza.
+
+**Conclusão da rodada 2**
+- **Latência:** está dentro do critério de parada (p95 ≤ 2 s) para 6 ramos, desde que a sugestão seja assíncrona e cancelável e o lexical apareça antes.
+- **Memória:** é o bloqueio. 717 MB só para o modelo excede muito a meta do núcleo (≤ 300 MB) e disputa com voz e compositor num aparelho com cerca de 1,2 GB livres. **Não integrar no estado atual.**
+- **Próximas alavancas, em ordem:**
+  1. quantização Q4_0 com reorganização na carga, que evita cópia dupla dos pesos;
+  2. modelo menor (por exemplo, Gemma 3 270M), após auditar a licença;
+  3. carregar o modelo só com a tela de comunicação ativa e liberá-lo em `onTrimMemory`;
+  4. medir PSS com o app aberto e o TTS falando.
+
 ## Licenças
 | Item | Licença | Fonte | Observação |
 |---|---|---|---|
@@ -87,7 +139,7 @@ O documento de preparação fixa a meta de p95 ≤ 2 s **no SM-P619**. Os númer
 | llama.cpp (ggml-org) | MIT | `docs/android.md` e `examples/llama.android` no repositório; guia da Qwen para llama.cpp; GGUF oficial Q8_0 do Qwen3-0.6B. Release mais recente: v1.1.1 (2026-12-04) | build arm64 NDK, latência p95 e pico de RAM no SM-P619, cancelamento, tamanho da `.so`, Q4 por conversão própria |
 | LiteRT-LM (google-ai-edge) | Apache-2.0 | repositório ativo, release v0.20.1 (2026-12-03) | suporte a Qwen3 e conversão do modelo: **não verificados** |
 
-Nenhuma medição no tablet foi feita nesta etapa. Pela especificação, qualquer runtime fica opcional e subordinado ao `PredictionEngine`, como `Augmenter` com orçamento próprio (ADR 0008).
+A rodada 2 mediu o llama.cpp no SM-P619 fora do APK (seção acima); o LiteRT-LM não foi medido. Pela especificação, qualquer runtime fica opcional e subordinado ao `PredictionEngine`, como `Augmenter` com orçamento próprio (ADR 0008).
 
 ## Recomendação
 **Continuar o experimento com escopo restrito, sem integrar ao app.** Motivos:
@@ -98,8 +150,8 @@ Nenhuma medição no tablet foi feita nesta etapa. Pela especificação, qualque
 Próximos passos, em ordem, cada um com critério de parada:
 1. **Aprovação humana do seed v2 e dos adversariais** (`review_status: human_approved`). Sem isso, nenhum número serve para decisão.
 2. **Ampliar o conjunto para cerca de 300 rascunhos sintéticos revisados**, com equilíbrio de gênero e número, rascunhos longos, regionalismos e casos de "não inventar". Repetir o LoRA com teste maior. **Parar** se a vantagem sobre o lexical cair abaixo de 10 pontos de economia, ou se os alertas no teste passarem de 5%.
-3. **Filtro de contrato fora do modelo:** descartar sugestões com alarme, lacuna, número, nome, repetição ou eco antes de exibir, e medir quanto a economia cai com esse filtro ligado.
-4. **PoC de runtime no SM-P619** (llama.cpp, GGUF Q8_0/Q4 do modelo ajustado, geração curta): medir p50/p95, pico de PSS, temperatura e bateria com o app aberto. **Parar** se o p95 passar de 2 s ou se o pico de memória ameaçar voz e compositor (meta do núcleo ≤ 300 MB, ver docs/architecture.md).
+3. **(Feito na rodada 2: zerou os alertas adversariais sem perda mensurável.)** Filtro de contrato fora do modelo: descartar sugestões com alarme, lacuna, número, nome, repetição ou eco antes de exibir, e medir quanto a economia cai com esse filtro ligado.
+4. **(Feito em parte na rodada 2: latência dentro do critério, memória acima.)** PoC de runtime no SM-P619 (llama.cpp, GGUF Q8_0/Q4 do modelo ajustado, geração curta): medir p50/p95, pico de PSS, temperatura e bateria com o app aberto. **Parar** se o p95 passar de 2 s ou se o pico de memória ameaçar voz e compositor (meta do núcleo ≤ 300 MB, ver docs/architecture.md).
 5. Só depois disso, ADR de distribuição: download opcional e explícito, licença Apache-2.0 com avisos, desligamento e exclusão.
 
 ## Limitações
@@ -107,7 +159,7 @@ Próximos passos, em ordem, cada um com critério de parada:
 - O usuário simulado é otimista (sempre vê a melhor sugestão) e não mede o esforço de ler 12 frases longas nem a fadiga de varredura.
 - "Útil na 1ª tela" e chrF comparam com 3 referências por rascunho. Uma sugestão boa e diferente das referências conta como inútil.
 - Os alertas são heurísticos (falsos positivos como siglas já foram tratados; adições factuais sem nome ou número escapam).
-- Não houve medição no tablet nem com pessoa usuária ou profissional de CAA.
+- A medição no tablet usou o binário de benchmark isolado, sem o app aberto e sem PSS do app. Não houve teste com pessoa usuária ou profissional de CAA.
 
 ## Reprodução
 Comandos em `ml/README.md`. Resultado desta rodada:
