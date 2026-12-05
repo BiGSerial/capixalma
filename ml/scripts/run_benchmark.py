@@ -28,8 +28,17 @@ def model_dir(key):
     return str(ROOT / "models" / f"{m['repo'].split('/')[1]}@{m['revision'][:12]}")
 
 
+_shared = {}
+
+
 def make_engine(name, args):
+    from aacbench.contract import Filtered, Hybrid
     from aacbench.engines import HFEngine, LexicalEngine
+
+    def lora_branch(device="cuda", dtype="bfloat16", threads=None):
+        return HFEngine("lora-branch", model_dir("qwen3-0.6b-base"), "base", adapter=args.adapter, decoding="branch",
+                        max_new_tokens=args.max_new_tokens, max_words=args.max_words, branches=args.branches,
+                        device=device, dtype=dtype, threads=threads)
 
     if name == "lexical":
         return LexicalEngine(args.classpath)
@@ -39,6 +48,18 @@ def make_engine(name, args):
         return HFEngine(name, model_dir("qwen3-0.6b"), "instruct")
     if name == "lora":
         return HFEngine(name, model_dir("qwen3-0.6b-base"), "base", adapter=args.adapter)
+    if name == "lora-branch":
+        return lora_branch()
+    if name == "lora-branch-filtered":
+        return Filtered(lora_branch(), name)
+    if name == "base-branch-filtered":
+        return Filtered(HFEngine("base-branch", model_dir("qwen3-0.6b-base"), "base", decoding="branch",
+                                 max_new_tokens=args.max_new_tokens, max_words=args.max_words, branches=args.branches), name)
+    if name == "hybrid":
+        return Hybrid(LexicalEngine(args.classpath), Filtered(lora_branch(), "lora-branch-filtered"), name)
+    if name == "lora-branch-cpu4":
+        # Aproximação de custo em CPU com 4 threads (fp32); não é o runtime do tablet.
+        return Filtered(lora_branch(device="cpu", dtype="float32", threads=4), name)
     if name == "base-int8-cpu":
         return HFEngine(name, model_dir("qwen3-0.6b-base"), "base", device="cpu", dtype="float32", quantize_int8=True)
     raise SystemExit(f"motor desconhecido: {name}")
@@ -106,6 +127,9 @@ def main():
     ap.add_argument("--splits", default="test,all", help="'all' = as 32 frases (o LoRA viu as de treino)")
     ap.add_argument("--adapter", default=str(ROOT / "runs/lora-seed-v2"))
     ap.add_argument("--classpath", default=str(ROOT.parent / "engine/prediction/build/bench-classpath.txt"))
+    ap.add_argument("--max-new-tokens", type=int, default=8)
+    ap.add_argument("--max-words", type=int, default=4)
+    ap.add_argument("--branches", type=int, default=6)
     ap.add_argument("--out", default=str(ROOT / "runs" / time.strftime("bench-%Y%m%d-%H%M%S")))
     args = ap.parse_args()
 
@@ -129,13 +153,21 @@ def main():
         lat = engine.latencies_ms
         per["latency_ms"] = {"calls": len(lat), "p50": round(percentile(lat, 0.5), 1), "p95": round(percentile(lat, 0.95), 1),
                              "max": round(max(lat), 1) if lat else None}
-        mem = getattr(engine, "peak_memory_mb", lambda: None)()
+        core = engine
+        while not hasattr(core, "peak_memory_mb") and hasattr(core, "llm" if hasattr(core, "llm") else "inner"):
+            core = getattr(core, "llm", None) or getattr(core, "inner")
+        mem = getattr(core, "peak_memory_mb", lambda: None)()
+        if hasattr(core, "cost"):
+            per["cost_per_call"] = core.cost()
+        if hasattr(engine, "removed"):
+            per["filter"] = {"removed": engine.removed}
         per["peak_gpu_memory_mb"] = round(mem) if mem else None
         results["engines"][name] = per
         print(name, json.dumps({s: {k: {x: v for x, v in r.items() if x != "screens"} for k, r in per[s].items()}
                                 for s in sets}, ensure_ascii=False), per["latency_ms"])
-        if hasattr(engine, "close"):
-            engine.close()
+        for part in (engine, getattr(engine, "lexical", None)):
+            if hasattr(part, "close"):
+                part.close()
         del engine
         try:
             import torch
