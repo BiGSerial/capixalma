@@ -121,6 +121,54 @@ Configuração: Snapdragon 720G, 3,4 GiB de RAM; binário arm64 com `armv8.2-a+d
   3. carregar o modelo só com a tela de comunicação ativa e liberá-lo em `onTrimMemory`;
   4. medir PSS com o app aberto e o TTS falando.
 
+## Rodada 3 — otimização de memória e latência no SM-P619
+Objetivo: reduzir o bloqueio de memória da rodada 2 sem perder qualidade. As medições usam a **sonda nativa** `ml/device/probe` (API do llama.cpp, a mesma lógica que um `Augmenter` teria no app), sobre uma sequência de digitação de 39 rascunhos derivada da divisão de teste (`ml/device/typing-test.txt`): cada palavra digitada é uma chamada. Todas as medições são com 4 threads e 6 ramos, salvo indicação. Na tabela, a primeira chamada (aquecimento) é descartada.
+
+**O que mudou**
+1. **Memória medida do jeito certo.** O VmHWM da rodada 2 somava duas coisas: a memória própria do processo (anônima, que não pode ser descartada) e as páginas do arquivo do modelo mapeadas com mmap (limpas, que o kernel descarta e relê sob pressão). Agora as duas são medidas separadamente. Parte dos 717 MB da rodada 2 vinha do próprio `llama-batched-bench` (binário com símbolos e estruturas do benchmark), não do modelo.
+2. **mmap sem reorganização de pesos.** A reorganização (`repack`) acelera, mas copia os pesos para a memória própria do processo.
+3. **Cache KV em Q8_0 + flash attention, contexto de 256.**
+4. **Cache de prefixo entre chamadas.** O prompt fixo e a parte comum do rascunho ficam no cache KV. Cada palavra digitada processa, em média, 3,3 tokens novos em vez de 36.
+5. **Vocabulário reduzido para pt-BR** (`ml/scripts/trim_vocab.py`): de 151.669 para **6.168 tokens**, escolhidos por frequência em cerca de 48 mil mensagens sintéticas geradas pelo próprio modelo (`build_pt_corpus.py`, sem dados pessoais), mais as divisões train/validation, os 256 bytes e o fechamento das fusões BPE.
+   - A cobertura da divisão de teste, que não foi usada na seleção, é de 100% dos tokens; a dos adversariais, 99,5%.
+   - A tokenização é idêntica em 5165 de 5165 textos verificados.
+   - O embedding cai de 122 MB para cerca de 5 MB, e a projeção de saída fica cerca de 25 vezes menor.
+   - Efeito colateral bom: o modelo não consegue mais gerar escrita chinesa, código ou emojis.
+
+**Resultados no SM-P619 (6 ramos, 38 chamadas)**
+| configuração | arquivo | memória própria | páginas do modelo (descartáveis) | carga | p50 | p95 |
+|---|---|---|---|---|---|---|
+| rodada 2: Q4_K_M, `batched-bench`, sem mmap, prompt inteiro | 373 MiB | 717 MB (total) | — | — | 1,45 s | 1,51 s |
+| Q4_0, mmap, repack, sem cache de prefixo | 358 MiB | 424 MB | 361 MB | 966 ms | 799 ms | 1098 ms |
+| Q4_0, mmap, repack, cache de prefixo | 358 MiB | 424 MB | 361 MB | 957 ms | 569 ms | 751 ms |
+| Q4_0, mmap, sem repack, cache de prefixo | 358 MiB | 66 MB | 362 MB | 326 ms | 864 ms | 1171 ms |
+| **Q4_0, vocabulário reduzido, mmap, sem repack** | **241 MiB** | **27 MB** | **246 MB** | **40 ms** | **649 ms** | **902 ms** |
+| idem, com 3 ramos | 241 MiB | 27 MB | 246 MB | 37 ms | 418 ms | 607 ms |
+| vocabulário reduzido, repack (mais rápido, mais memória) | 241 MiB | 268 MB | 244 MB | 371 ms | 374 ms | 594 ms |
+
+Mais resultados:
+- Q4_K_M, IQ4_NL e Q3_K_M não superam Q4_0 neste aparelho: Q4_0 tem o caminho mais rápido com dotprod, e Q3_K_M ficou mais lento.
+- Ainda na sonda, 2 threads custam cerca de +15% de latência sem repack.
+- A sonda nativa tem 4,6 MB sem símbolos.
+
+**Qualidade (PC, mesmo GGUF via `llama-server`, teste + adversariais)**
+| motor | k=3 economia | k=12 economia | k=12 útil | alertas no teste | alertas nos adversariais |
+|---|---|---|---|---|---|
+| LoRA Q4_0, ramos + filtro | 42,7% | 57,5% | 80% | 0% | 0% |
+| **LoRA Q4_0 com vocabulário reduzido, ramos + filtro** | **43,2%** | **57,5%** | **80%** | **0%** | **0%** |
+
+Sem perda mensurável. As sugestões da sonda são idênticas às do modelo completo nos rascunhos inspecionados.
+
+**Conclusão da rodada 3**
+- A configuração recomendada (vocabulário reduzido, Q4_0, mmap sem repack, KV Q8_0, cache de prefixo, 6 ramos) atende ao critério de latência com folga (p95 de 0,9 s; 0,6 s com 3 ramos).
+- A memória própria passa a ser de 27 MB. Os 246 MB do modelo são páginas de arquivo que o Android pode descartar sob pressão. Nesse caso, a próxima chamada fica mais lenta, porque relê o arquivo, mas o app não é morto por causa do modelo.
+- O bloqueio de memória da rodada 2 deixa de existir para o processo isolado.
+- **Ainda não medido:** o PSS e o comportamento com o app aberto, a voz Piper falando e outros apps em uso; o uso prolongado (temperatura e bateria); a releitura do arquivo depois de despejo de páginas.
+- **Riscos do vocabulário reduzido:**
+  - ele foi escolhido a partir de texto sintético e cobre bem conversa do dia a dia;
+  - palavras raras digitadas continuam tokenizáveis, mas em pedaços menores, o que pode piorar a previsão;
+  - antes de qualquer distribuição, ampliar e revisar o corpus de seleção (vocabulário escolar, regionalismos, nomes de remédios) e medir a cobertura em texto real consentido.
+
 ## Licenças
 | Item | Licença | Fonte | Observação |
 |---|---|---|---|

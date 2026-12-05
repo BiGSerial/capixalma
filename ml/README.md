@@ -18,6 +18,9 @@ Ferramentas de **desenvolvimento** para `docs/roadmap/llm-prediction-preparation
 | `aacbench/contract.py` | filtro de contrato (fora do modelo) e motor híbrido lexical + LLM |
 | `aacbench/llamacpp.py` | motor GGUF via `llama-server` local, para medir a qualidade do modelo quantizado |
 | `device/` | PoC no aparelho via adb (fora do APK): build do llama.cpp, conversão GGUF, medição |
+| `scripts/build_pt_corpus.py` | corpus sintético pt-BR gerado pelo modelo (seleção de vocabulário) |
+| `scripts/trim_vocab.py` | reduz o vocabulário do Qwen3 para pt-BR, com verificação de tokenização idêntica |
+| `device/probe/` | sonda nativa (API do llama.cpp): ramos, cache de prefixo, memória por etapa |
 | `tests/` | testes das métricas e do simulador (`python3 -I -m unittest discover -s ml/tests`) |
 
 ## Reproduzir
@@ -48,6 +51,17 @@ ml/device/build_llama_android.sh
 ml/device/convert_gguf.sh
 ml/.venv/bin/python ml/scripts/run_benchmark.py --engines lora-gguf-Q4_K_M,lora-gguf-Q8_0 --splits test --out ml/runs/bench-v2-gguf
 ADB=adb ml/device/run_device_bench.sh 10   # apaga /data/local/tmp/capixalma-llm ao final
+
+# 7. Rodada 3: vocabulário reduzido e sonda nativa
+ml/.venv/bin/python ml/scripts/build_pt_corpus.py --model ml/runs/lora-merged --out ml/runs/vocab/corpus.txt
+ml/.venv/bin/python ml/scripts/build_pt_corpus.py --model ml/models/Qwen3-0.6B-Base@da87bfb608c1 --out ml/runs/vocab/corpus-base.txt --seed 7
+ml/.venv/bin/python ml/scripts/trim_vocab.py --min-count 1 --out ml/runs/lora-trimmed-mc1
+ml/.venv/bin/python ml/device/convert_trimmed.py ml/runs/lora-trimmed-mc1 ml/runs/gguf/trim-f16.gguf
+ml/vendor/llama.cpp/build-host/bin/llama-quantize ml/runs/gguf/trim-f16.gguf ml/runs/gguf/trim-Q4_0.gguf Q4_0
+ln -sf trim-Q4_0.gguf ml/runs/gguf/lora-trim-Q4_0.gguf
+ml/.venv/bin/python ml/scripts/run_benchmark.py --engines lora-gguf-Q4_0,lora-gguf-trim-Q4_0 --splits test --out ml/runs/bench-v3-trim
+ml/device/build_probe.sh
+ADB=adb ml/device/run_probe.sh ml/runs/gguf/trim-Q4_0.gguf --repack 0 -B 6 -t 4
 ```
 
 ## Como os motores são comparados
