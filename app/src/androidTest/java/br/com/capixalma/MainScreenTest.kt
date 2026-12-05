@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.capixalma.communication.CommunicationViewModel
+import br.com.capixalma.core.domain.settings.InputMode
+import br.com.capixalma.core.domain.settings.UserSettings
 import br.com.capixalma.core.domain.speech.SpeechRequestIssuer
 import br.com.capixalma.engine.speech.SpeechStatus
 import br.com.capixalma.ui.MainScreen
@@ -40,7 +42,8 @@ class MainScreenTest {
         viewModel = CommunicationViewModel(
             drafts = FakeDraftRepository(),
             phraseRepository = phrases,
-            settingsRepository = FakeSettingsRepository(),
+            // Estes fluxos cobrem o modo teclado; o modo Sugestões tem teste próprio.
+            settingsRepository = FakeSettingsRepository(UserSettings(inputMode = InputMode.KEYBOARD)),
             speech = speech,
             issuer = SpeechRequestIssuer("teste"),
             attention = FakeAttention(),

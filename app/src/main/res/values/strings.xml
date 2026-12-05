@@ -161,4 +161,29 @@
     <string name="voice_piper_package_note">Os pacotes de voz são arquivos .zip oficiais, copiados para o aparelho (por cabo ou cartão) e escolhidos aqui. O Capixalma confere cada arquivo contra a versão oficial antes de instalar e não usa a internet.</string>
     <string name="voice_piper_licenses">Componentes: Piper e espeak-ng (GPL-3.0), sherpa-onnx (Apache-2.0), ONNX Runtime (MIT). Vozes: licença indicada em cada uma.</string>
     <string name="settings_android_tts_status">Android TTS (contingência): %1$s</string>
+    <!-- Comunicação preditiva (ADR 0008) -->
+    <string name="prediction_grid">Sugestões de palavras</string>
+    <string name="prediction_suggestion_a11y">Sugestão: %1$s. Toque para acrescentar ao texto</string>
+    <string name="prediction_mark_recommended">%1$s, sugerido</string>
+    <string name="prediction_delete_word">Apagar palavra</string>
+    <string name="mark_period">Ponto final</string>
+    <string name="mark_question">Ponto de interrogação</string>
+    <string name="mark_exclamation">Ponto de exclamação</string>
+    <string name="mark_comma">Vírgula</string>
+    <string name="mode_keyboard">Teclado</string>
+    <string name="mode_predictive">Sugestões</string>
+    <string name="settings_prediction">Sugestões</string>
+    <string name="settings_input_mode">Forma principal de escrever</string>
+    <string name="settings_suggestion_count">Quantidade de sugestões na tela</string>
+    <string name="settings_speaker_gender">Concordância ao falar de si (cansado/cansada)</string>
+    <string name="speaker_unspecified">Não informar</string>
+    <string name="speaker_feminine">Feminino</string>
+    <string name="speaker_masculine">Masculino</string>
+    <string name="settings_learning">Aprender com frases faladas</string>
+    <string name="settings_learning_info">Guarda só neste aparelho as sequências de palavras das frases que você mandou falar, para sugerir melhor. Nada é enviado. Desligado por padrão.</string>
+    <string name="settings_learning_count">Sequências aprendidas: %1$d</string>
+    <string name="settings_learning_forget">Apagar o que foi aprendido</string>
+    <string name="learning_forget_title">Apagar o aprendizado?</string>
+    <string name="learning_forget_text">As sugestões voltam ao padrão. Isso não pode ser desfeito. Textos e frases salvas não são afetados.</string>
+    <string name="learning_forget_confirm">Apagar aprendizado</string>
 </resources>
