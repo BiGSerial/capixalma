@@ -44,6 +44,7 @@ import br.com.capixalma.communication.CommunicationViewModel
 import br.com.capixalma.communication.Screen
 import br.com.capixalma.core.domain.editor.CursorMove
 import br.com.capixalma.core.domain.input.InputAction
+import br.com.capixalma.core.domain.settings.InputMode
 import br.com.capixalma.engine.speech.SpeechStatus
 import br.com.capixalma.ui.components.BigButton
 import br.com.capixalma.ui.components.Emphasis
@@ -51,10 +52,14 @@ import br.com.capixalma.ui.composer.Composer
 import br.com.capixalma.ui.keyboard.CapixalmaKeyboard
 import br.com.capixalma.ui.keyboard.KEY_GAP
 import br.com.capixalma.ui.phrases.PhrasePanel
+import br.com.capixalma.ui.prediction.PunctuationRow
+import br.com.capixalma.ui.prediction.SuggestionGrid
+import br.com.capixalma.ui.prediction.SuggestionStrip
 import br.com.capixalma.ui.theme.LocalTargetSize
 import br.com.capixalma.ui.theme.MinTarget
 
 private const val KEYBOARD_ROWS = 4
+private const val STRIP_SIZE = 4
 
 @Composable
 fun MainScreen(
@@ -77,19 +82,22 @@ fun MainScreen(
         ) {
             val target = LocalTargetSize.current
             val landscape = maxWidth > maxHeight
-            // Teclas nunca abaixo de 48dp; reduz até o alvo preferido caber sem cortar.
-            val keyboardShare = if (landscape) 0.5f else 0.36f
-            val keyHeight = ((maxHeight * keyboardShare - KEY_GAP * (KEYBOARD_ROWS - 1)) / KEYBOARD_ROWS)
-                .coerceIn(MinTarget, target)
+            val predictive = state.settings.inputMode == InputMode.PREDICTIVE
+            val count = state.settings.suggestionCount
+            val gridRows = (count.slots + count.columns - 1) / count.columns
+            // Alvos nunca abaixo de 48dp; reduz até o tamanho preferido caber sem cortar.
+            val boardShare = if (landscape) 0.5f else 0.36f
+            val rows = if (predictive) gridRows + 2 else KEYBOARD_ROWS
+            val cellHeight = ((maxHeight * boardShare - KEY_GAP * (rows - 1)) / rows).coerceIn(MinTarget, target)
             if (landscape) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    WritingColumn(state, speechStatus, viewModel, keyHeight, Modifier.weight(0.6f).fillMaxHeight())
+                    WritingColumn(state, speechStatus, viewModel, cellHeight, Modifier.weight(0.6f).fillMaxHeight())
                     PhraseColumn(state, viewModel, Modifier.weight(0.4f).fillMaxHeight())
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TopActions(viewModel)
-                    ComposerBlock(state, speechStatus, viewModel, Modifier.fillMaxWidth().heightIn(min = 120.dp).weight(0.8f))
+                    ComposerBlock(state, speechStatus, viewModel, Modifier.fillMaxWidth().heightIn(min = 120.dp).weight(if (predictive) 0.45f else 0.8f))
                     PhrasePanel(
                         state = state,
                         onYes = { viewModel.speakText(YES, InputAction.Speak) },
@@ -98,8 +106,7 @@ fun MainScreen(
                         onPhrase = viewModel::usePhrase,
                         modifier = Modifier.weight(1f),
                     )
-                    EditTools(state, viewModel)
-                    Keyboard(state, viewModel, keyHeight)
+                    InputArea(state, viewModel, cellHeight)
                 }
             }
         }
@@ -112,14 +119,67 @@ private fun WritingColumn(
     state: CommunicationUiState,
     speechStatus: SpeechStatus,
     viewModel: CommunicationViewModel,
-    keyHeight: Dp,
+    cellHeight: Dp,
     modifier: Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TopActions(viewModel)
         ComposerBlock(state, speechStatus, viewModel, Modifier.fillMaxWidth().weight(1f).heightIn(min = 96.dp))
+        InputArea(state, viewModel, cellHeight)
+    }
+}
+
+/**
+ * Modo Sugestões (principal): grade fixa, pontuação e ferramentas. Modo Teclado: ferramentas
+ * de edição, faixa de sugestões e teclado. O rascunho é o mesmo nos dois.
+ */
+@Composable
+private fun InputArea(state: CommunicationUiState, viewModel: CommunicationViewModel, cellHeight: Dp) {
+    if (state.settings.inputMode == InputMode.PREDICTIVE) {
+        val count = state.settings.suggestionCount
+        Column(verticalArrangement = Arrangement.spacedBy(KEY_GAP)) {
+            SuggestionGrid(
+                prediction = state.prediction,
+                slotCount = count.slots,
+                columns = count.columns,
+                cellHeight = cellHeight,
+                onSelect = viewModel::selectSlot,
+            )
+            PunctuationRow(
+                recommended = state.prediction.recommendedMark,
+                enabled = !state.editor?.text.isNullOrBlank(),
+                onMark = viewModel::insertPunctuation,
+                height = cellHeight,
+            )
+            PredictiveTools(state, viewModel, cellHeight)
+        }
+    } else {
         EditTools(state, viewModel)
-        Keyboard(state, viewModel, keyHeight)
+        SuggestionStrip(
+            suggestions = state.prediction.ranked,
+            count = STRIP_SIZE,
+            height = MinTarget,
+            onSelect = { viewModel.selectSuggestion(it) },
+        )
+        Keyboard(state, viewModel, cellHeight)
+    }
+}
+
+@Composable
+private fun PredictiveTools(state: CommunicationUiState, viewModel: CommunicationViewModel, height: Dp) {
+    val editor = state.editor
+    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val cell = Modifier.fillMaxHeight()
+        BigButton(stringResource(R.string.prediction_delete_word), viewModel::deleteWordBackward, cell.weight(1.2f), enabled = !editor?.text.isNullOrEmpty(), minHeight = height)
+        BigButton(stringResource(R.string.edit_undo), viewModel::undo, cell.weight(1f), enabled = editor?.canUndo == true, minHeight = height)
+        BigButton(stringResource(R.string.edit_redo), viewModel::redo, cell.weight(1f), enabled = editor?.canRedo == true, minHeight = height)
+        BigButton(
+            stringResource(R.string.mode_keyboard),
+            { viewModel.setInputMode(InputMode.KEYBOARD) },
+            cell.weight(1.2f),
+            emphasis = Emphasis.SECONDARY,
+            minHeight = height,
+        )
     }
 }
 
@@ -200,6 +260,13 @@ private fun EditTools(state: CommunicationUiState, viewModel: CommunicationViewM
         BigButton(stringResource(R.string.edit_select_all), viewModel::selectAll, cell.weight(1.3f), minHeight = height)
         BigButton(stringResource(R.string.edit_undo), viewModel::undo, cell.weight(1.2f), enabled = editor?.canUndo == true, minHeight = height)
         BigButton(stringResource(R.string.edit_redo), viewModel::redo, cell.weight(1.2f), enabled = editor?.canRedo == true, minHeight = height)
+        BigButton(
+            stringResource(R.string.mode_predictive),
+            { viewModel.setInputMode(InputMode.PREDICTIVE) },
+            cell.weight(1.3f),
+            emphasis = Emphasis.SECONDARY,
+            minHeight = height,
+        )
     }
 }
 

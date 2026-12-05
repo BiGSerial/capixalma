@@ -109,6 +109,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":engine:speech"))
     implementation(project(":engine:piper"))
+    implementation(project(":engine:prediction"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
     implementation(libs.androidx.core.ktx)

@@ -15,6 +15,9 @@ import br.com.capixalma.engine.piper.PiperStatus
 import br.com.capixalma.engine.piper.VoicePackageInstaller
 import br.com.capixalma.engine.piper.VoiceStore
 import br.com.capixalma.engine.piper.createAudioSink
+import br.com.capixalma.engine.prediction.CompositePredictionEngine
+import br.com.capixalma.engine.prediction.PersonalModel
+import br.com.capixalma.engine.prediction.RulePredictionEngine
 import br.com.capixalma.engine.speech.TtsSpeechEngine
 import br.com.capixalma.engine.speech.createAndroidSpeechEngine
 import br.com.capixalma.speech.SpeechRouter
@@ -22,6 +25,8 @@ import br.com.capixalma.speech.VoiceLibrary
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.Executors
@@ -43,6 +48,18 @@ class AppContainer(context: Context) {
     val piper = PiperSpeechEngine(piperStore, piperWorker, createAudioSink(), metrics = ::logMetric)
 
     @Volatile private var latestSettings = UserSettings()
+
+    /** Aprendizado pessoal (opt-in): ligado/desligado conforme a preferência do usuário. */
+    val personal = PersonalModel(data.learning)
+    private val rules = RulePredictionEngine(personal)
+
+    private val predictionWarm = MutableStateFlow(false)
+
+    /** Predição offline com contingência estática se o motor falhar ou demorar (ADR 0008). */
+    val prediction = CompositePredictionEngine(
+        primary = rules,
+        onFailure = { reason -> Log.w("CapixalmaPerf", "prediction_fallback=$reason") },
+    )
 
     val speech = SpeechRouter(
         android = androidSpeech,
@@ -69,7 +86,17 @@ class AppContainer(context: Context) {
             data.settings.settings.collect { settings ->
                 latestSettings = settings
                 applySpeechSettings(settings)
+                personal.enabled = settings.learningEnabled
             }
+        }
+        appScope.launch {
+            // Carrega léxico/corpus e o histórico pessoal fora da thread principal.
+            val started = System.nanoTime()
+            runCatching { rules.warmUp() }.onFailure { Log.w("CapixalmaPerf", "prediction_warmup_failed=${it.javaClass.simpleName}") }
+            logMetric("prediction_warmup", (System.nanoTime() - started) / 1_000_000)
+            runCatching { personal.load() }
+            // Sugestões calculadas pela contingência durante a carga são refeitas pelo motor completo.
+            predictionWarm.value = true
         }
     }
 
@@ -100,6 +127,9 @@ class AppContainer(context: Context) {
         attention = attention,
         appScope = appScope,
         metrics = ::logMetric,
+        prediction = prediction,
+        learner = personal,
+        predictionReady = predictionWarm.asStateFlow(),
     )
 
     companion object {

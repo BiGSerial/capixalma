@@ -18,6 +18,7 @@ class AppLaunchTest {
     fun abreTelaDeComunicacao() {
         compose.onNodeWithText("Falar").assertIsDisplayed()
         compose.onNodeWithText("Sim").assertIsDisplayed()
-        compose.onNodeWithText("Espaço").assertIsDisplayed()
+        // Modo principal é Sugestões; o teclado continua a um toque.
+        compose.onNodeWithText("Teclado").assertIsDisplayed()
     }
 }
