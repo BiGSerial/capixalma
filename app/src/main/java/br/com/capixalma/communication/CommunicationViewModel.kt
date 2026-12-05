@@ -50,7 +50,6 @@ data class CommunicationUiState(
     val attentionActive: Boolean = false,
     val attentionMuted: Boolean = false,
     val screen: Screen = Screen.MAIN,
-    val confirmClear: Boolean = false,
 ) {
     val visiblePhrases: List<Phrase>
         get() = if (selectedCategoryId == FAVORITES) phrases.filter { it.favorite } else phrases.filter { it.categoryId == selectedCategoryId }
@@ -132,15 +131,8 @@ class CommunicationViewModel(
 
     fun redo() = edit { it.redo() }
 
-    fun requestClear() {
-        if (_state.value.editor?.text.isNullOrEmpty()) return
-        _state.update { it.copy(confirmClear = true) }
-    }
-
-    fun confirmClear(confirmed: Boolean) {
-        _state.update { it.copy(confirmClear = false) }
-        if (confirmed) edit { it.clear() }
-    }
+    /** Apaga sem confirmação (decisão do mantenedor): Desfazer recupera o texto. */
+    fun clearAll() = edit { it.clear() }
 
     private fun edit(transform: (EditorState) -> EditorState) {
         var changed: EditorState? = null

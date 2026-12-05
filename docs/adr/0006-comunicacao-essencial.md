@@ -24,6 +24,9 @@ A UI fica em `:app` até existir uma segunda feature que justifique `:feature:*`
 
 A UI não usa o teclado do sistema na tela principal. O teclado próprio e o teclado físico enviam ações ao ViewModel; tocar no texto posiciona o cursor. Seleção por arrasto não existe: há botões de selecionar palavra e selecionar tudo (sem gestos complexos).
 
+### Apagar tudo sem confirmação (decisão do mantenedor, 2026-12-04)
+"Apagar tudo" apaga o texto direto, sem diálogo de confirmação. Essa é uma exceção consciente à regra "nenhuma ação destrutiva sem confirmação" (requirements.md): a ação é reversível com Desfazer na mesma sessão, e o diálogo custava um toque a mais em uma ação frequente. O histórico de desfazer fica só em memória, então, se o processo for encerrado logo depois de apagar, o texto apagado não volta.
+
 ### Teclado
 - Layout fixo QWERTY com `ç`, mais as camadas de acentos e de números/pontuação.
 - Shift em três estados: desligado, uma letra, travado.
