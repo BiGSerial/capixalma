@@ -37,13 +37,13 @@ Usar superfícies calmas, bordas arredondadas moderadas, espaçamento generoso e
 
 ## Abertura do aplicativo
 
-Sequência proposta:
+Em toda abertura a frio, a experiência segue esta ordem:
 
-1. **Entrada do Android:** splash nativa breve, com ícone central e fundo azul petróleo. Não atrasar a inicialização só para tocar uma animação.
-2. **Primeiro uso:** tela de boas-vindas com o símbolo e o nome **Capixalma**. Em seguida, apresentar a mensagem exata: “Minha voz pode mudar. Meu direito de ser ouvido, jamais.” Exibir botão grande **Começar**; a frase deve permanecer até a pessoa avançar, sem temporizador automático.
-3. **Aberturas seguintes:** ir direto ao compositor e restaurar o rascunho. Não repetir a introdução nem bloquear a comunicação cotidiana.
+1. **Marca:** splash nativa breve, com o símbolo central e fundo azul petróleo. Não atrasar a inicialização só para tocar uma animação.
+2. **Mensagem:** apresentar o nome **Capixalma** e, em seguida, a frase exata: “Minha voz pode mudar. Meu direito de ser ouvido, jamais.” A frase permanece visível até a pessoa acionar um botão amplo **Entrar**; sem avanço automático ou temporizador.
+3. **Aplicativo:** abrir o compositor e restaurar o rascunho existente. Ao retornar do segundo plano, retomar o estado anterior sem reexibir a abertura.
 
-A sequência pode usar uma transição curta de opacidade entre marca e mensagem, respeitando a configuração de movimento reduzido. Deve ser totalmente navegável por toque, teclado e futuros métodos de acesso por switch ou olhar. A ação de falar permanece explícita e nunca é disparada pela abertura.
+A transição entre marca e mensagem pode usar opacidade breve e respeitar movimento reduzido. A mensagem e o botão devem ter semântica acessível e funcionar por toque, teclado, switch e futuros métodos de acesso por olhar. A abertura não deve falar a frase em voz alta nem disparar qualquer síntese; falar é sempre uma ação explícita da pessoa.
 
 ## Uso da marca
 
