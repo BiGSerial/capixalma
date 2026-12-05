@@ -46,3 +46,15 @@ internal data class DraftEntity(
         const val SINGLETON_ID: Int = 1
     }
 }
+
+/**
+ * Aprendizado pessoal opt-in (ADR 0008): sequência "contexto → próxima palavra" de frases
+ * que o usuário falou. Local, sem backup (allowBackup=false) e apagável nos ajustes.
+ */
+@Entity(tableName = "learned_sequence", primaryKeys = ["context", "next"])
+internal data class LearnedSequenceEntity(
+    val context: String,
+    val next: String,
+    val count: Int,
+    @ColumnInfo(name = "last_used") val lastUsed: Long,
+)
