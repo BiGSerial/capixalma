@@ -1,20 +1,25 @@
 package br.com.capixalma.core.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [CategoryEntity::class, PhraseEntity::class, DraftEntity::class],
-    version = 1,
+    entities = [CategoryEntity::class, PhraseEntity::class, DraftEntity::class, LearnedSequenceEntity::class],
+    version = 2,
     exportSchema = true,
+    // v2 (ADR 0008): só adiciona a tabela de aprendizado; frases e rascunho ficam intactos.
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 internal abstract class CapixalmaDatabase : RoomDatabase() {
     abstract fun phraseDao(): PhraseDao
 
     abstract fun draftDao(): DraftDao
+
+    abstract fun learningDao(): LearningDao
 
     companion object {
         const val NAME: String = "capixalma.db"

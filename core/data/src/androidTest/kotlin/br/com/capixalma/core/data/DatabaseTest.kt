@@ -7,6 +7,7 @@ import br.com.capixalma.core.data.db.CapixalmaDatabase
 import br.com.capixalma.core.domain.Draft
 import br.com.capixalma.core.domain.editor.StoredDraft
 import br.com.capixalma.core.domain.editor.TextSelection
+import br.com.capixalma.core.domain.prediction.SequenceKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -83,6 +84,47 @@ class DatabaseTest {
         // Cria o banco a partir do JSON exportado e valida contra as entidades atuais.
         migrationHelper.createDatabase(TEST_DB, 1).close()
         migrationHelper.runMigrationsAndValidate(TEST_DB, 1, true)
+    }
+
+    @Test
+    fun migracao1Para2PreservaFrasesERascunho() {
+        migrationHelper.createDatabase(TEST_DB, 1).use { db ->
+            db.execSQL("INSERT INTO category (id, name, position) VALUES (1, 'Conversa', 0)")
+            db.execSQL("INSERT INTO phrase (category_id, text, position, favorite) VALUES (1, 'Oi', 0, 1)")
+            db.execSQL("INSERT INTO draft (id, text, revision, selection_anchor, selection_focus) VALUES (1, 'rascunho', 7, 8, 8)")
+        }
+        migrationHelper.runMigrationsAndValidate(TEST_DB, 2, true).use { db ->
+            db.query("SELECT text, favorite FROM phrase").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Oi", c.getString(0))
+                assertEquals(1, c.getInt(1))
+            }
+            db.query("SELECT text, revision FROM draft").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("rascunho", c.getString(0))
+                assertEquals(7, c.getInt(1))
+            }
+            db.query("SELECT COUNT(*) FROM learned_sequence").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
+    fun aprendizadoSomaFrequenciaGuardaRecenciaEApaga() = runTest {
+        val learning = RoomLearningRepository(database.learningDao())
+        val key = SequenceKey("eu quero", "água")
+        learning.record(listOf(key, SequenceKey("<s>", "eu")), nowMillis = 100)
+        learning.record(listOf(key), nowMillis = 200)
+
+        val saved = learning.load().single { it.key == key }
+        assertEquals(2, saved.count)
+        assertEquals(200, saved.lastUsedMillis)
+        assertEquals(2, learning.load().size)
+
+        learning.clear()
+        assertTrue(learning.load().isEmpty())
     }
 
     private companion object {

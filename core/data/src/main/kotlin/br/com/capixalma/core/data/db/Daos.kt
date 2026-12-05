@@ -3,6 +3,7 @@ package br.com.capixalma.core.data.db
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -64,4 +65,35 @@ internal interface DraftDao {
         """,
     )
     suspend fun saveIfNewer(text: String, revision: Long, anchor: Int, focus: Int)
+}
+
+@Dao
+internal interface LearningDao {
+    @Query("SELECT * FROM learned_sequence")
+    suspend fun all(): List<LearnedSequenceEntity>
+
+    @Query(
+        """
+        INSERT INTO learned_sequence (context, next, count, last_used) VALUES (:context, :next, 1, :now)
+        ON CONFLICT(context, next) DO UPDATE SET count = count + 1, last_used = excluded.last_used
+        """,
+    )
+    suspend fun increment(context: String, next: String, now: Long)
+
+    @Transaction
+    suspend fun record(keys: List<Pair<String, String>>, now: Long) {
+        keys.forEach { (context, next) -> increment(context, next, now) }
+        trim(MAX_ROWS)
+    }
+
+    /** Mantém o histórico limitado: remove as sequências menos recentes acima do limite. */
+    @Query("DELETE FROM learned_sequence WHERE rowid NOT IN (SELECT rowid FROM learned_sequence ORDER BY last_used DESC, count DESC LIMIT :max)")
+    suspend fun trim(max: Int)
+
+    @Query("DELETE FROM learned_sequence")
+    suspend fun clear()
+
+    companion object {
+        const val MAX_ROWS: Int = 20_000
+    }
 }
