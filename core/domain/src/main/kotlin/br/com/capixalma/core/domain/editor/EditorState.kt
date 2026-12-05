@@ -85,7 +85,43 @@ public class EditorState private constructor(
         else -> replace(selection.end, TextBoundaries.nextGrapheme(text, selection.end), "", EditKind.DELETE)
     }
 
-    /** Apaga tudo, mas pode ser desfeito. A UI deve pedir confirmação. */
+    /**
+     * Aplica uma sugestão escolhida pelo usuário em `[start, end)` (ADR 0008).
+     * Retorna null se [expectedRevision] não for a revisão atual, se o intervalo for inválido
+     * ou se o limite de tamanho for excedido: sugestões obsoletas nunca alteram o texto.
+     *
+     * - Palavra: garante um espaço antes (se colada em outra palavra) e um depois, para que a
+     *   próxima sugestão comece uma palavra nova.
+     * - Pontuação: remove espaços antes do sinal e coloca um espaço depois.
+     * Cada aplicação é uma etapa própria de desfazer.
+     */
+    public fun applySuggestion(start: Int, end: Int, value: String, punctuation: Boolean, expectedRevision: Long): EditorState? {
+        if (expectedRevision != revision || start < 0 || end < start || end > text.length || value.isBlank()) return null
+        var from = start
+        if (punctuation) {
+            while (from > 0 && text[from - 1] == ' ') from--
+        }
+        val before = text.substring(0, from)
+        val after = text.substring(end)
+        val lead = if (!punctuation && before.isNotEmpty() && !before.last().isWhitespace() && before.last() !in OPENERS) " " else ""
+        val trail = if (after.isEmpty() || !after.first().isWhitespace()) " " else ""
+        val inserted = lead + value.trim() + trail
+        if (text.length - (end - from) + inserted.length > MAX_LENGTH) return null
+        val next = replace(from, end, inserted, EditKind.OTHER)
+        if (next === this) return null
+        // Cursor depois do espaço seguinte (o já existente ou o inserido).
+        val cursor = (from + inserted.length + if (trail.isEmpty()) 1 else 0).coerceAtMost(next.text.length)
+        return EditorState(next.draft, TextSelection.cursor(cursor), next.undoStack, next.redoStack, EditKind.OTHER)
+    }
+
+    /** Apaga a palavra (ou sinal) antes do cursor, com os espaços que a seguem; seleção é apagada inteira. */
+    public fun deleteWordBackward(): EditorState = when {
+        !selection.isCollapsed -> replace(selection.start, selection.end, "", EditKind.DELETE)
+        selection.start == 0 -> this
+        else -> replace(TextBoundaries.previousWord(text, selection.start), selection.start, "", EditKind.OTHER)
+    }
+
+    /** Apaga tudo, mas pode ser desfeito. */
     public fun clear(): EditorState = if (text.isEmpty()) this else replace(0, text.length, "", EditKind.OTHER)
 
     public fun moveCursor(move: CursorMove, extendSelection: Boolean = false): EditorState {
@@ -168,6 +204,7 @@ public class EditorState private constructor(
         public const val MAX_LENGTH: Int = 2_000
         public const val MAX_UNDO: Int = 100
         private val SENTENCE_END = charArrayOf('.', '!', '?', '\n')
+        private val OPENERS = charArrayOf('(', '"', '“', '\n')
 
         /** Restaura um rascunho salvo; a seleção é ajustada ao texto. */
         public fun restore(draft: Draft, selection: TextSelection = TextSelection.cursor(draft.text.length)): EditorState {
