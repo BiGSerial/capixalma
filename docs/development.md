@@ -61,6 +61,12 @@ Não registre serial, IMEI, `ro.serialno`, contas nem outros identificadores ún
 2. Confirme a compatibilidade nas tabelas oficiais (AGP, Kotlin) e na data de publicação.
 3. Regenere a verificação e revise o diff:
    ```bash
-   ./gradlew --write-verification-metadata sha256 assembleDebug test lint assembleDebugAndroidTest assembleRelease
+   # Cache Gradle vazio: com cache local, metadados já baixados (POM/BOM pais)
+   # não são registrados e o CI, que começa do zero, falha na verificação.
+   export GRADLE_USER_HOME=$(mktemp -d)
+   ./gradlew --write-verification-metadata sha256 --no-configuration-cache \
+     clean assembleDebug test lint assembleDebugAndroidTest assembleRelease
+   unset GRADLE_USER_HOME
    ```
+   Confira os artefatos novos no diff contra os checksums publicados no repositório de origem.
 4. Atualize a ADR 0002.
