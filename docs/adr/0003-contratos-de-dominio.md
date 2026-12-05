@@ -1,5 +1,5 @@
 # ADR 0003 — Contratos de domínio para predição, voz e entrada
-Status: proposta para revisão do mantenedor. Data: 2026-12-04.
+Status: proposta para revisão do mantenedor. Data: 2026-12-04. Parcialmente evoluído pelo ADR 0005 (`SpeechRequestIssuer` substitui `Draft.confirmForSpeech`; `SpeechAvailability.InitializationFailed`).
 
 ## Contexto
 A fundação precisa preparar predição lexical, IA local, síntese de voz, rastreamento ocular e entradas alternativas, sem implementar funcionalidades de sprints futuras nem criar módulos vazios.

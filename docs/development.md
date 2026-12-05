@@ -13,6 +13,12 @@ Toolchain e justificativas: [ADR 0002](adr/0002-toolchain.md).
 ./gradlew assembleDebugAndroidTest         # compila testes instrumentados
 ./gradlew connectedDebugAndroidTest        # executa com dispositivo/emulador conectado
 ./gradlew assembleRelease && scripts/check-manifest-permissions.sh
+./gradlew assembleProfile                   # release otimizado assinado com chave debug, só para medir
+```
+Testes instrumentados existem em `:app` (UI Compose com checagens de acessibilidade) e `:core:data` (Room, schema, upsert). Pelo ADB do Windows:
+```bash
+adb.exe shell am instrument -w -r br.com.capixalma.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb.exe shell am instrument -w -r br.com.capixalma.core.data.test/androidx.test.runner.AndroidJUnitRunner
 ```
 No Windows (PowerShell/cmd), use `gradlew.bat` com os mesmos argumentos.
 
