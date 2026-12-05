@@ -31,3 +31,5 @@ rootProject.name = "capixalma"
 
 include(":app")
 include(":core:domain")
+include(":core:data")
+include(":engine:speech")
