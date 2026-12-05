@@ -25,12 +25,9 @@ Se o contexto for insuficiente, preferir continuações neutras e curtas. Não c
 
 ## Dados para preparação e ajuste fino
 
-Fazer o ajuste em ambiente de desenvolvimento com GPU, nunca no tablet. Começar com um pequeno conjunto sintético, escrito/revisado por pessoas e sem dados do usuário, para testar o formato e as métricas antes de ampliar. Exemplos abaixo são ilustrativos, não são corpus aprovado:
+Fazer o ajuste em ambiente de desenvolvimento com GPU, nunca no tablet. Começar com um pequeno conjunto sintético, escrito/revisado por pessoas e sem dados do usuário, para testar o formato e as métricas antes de ampliar. `ml/benchmarks/aac-ptbr-seed.v1.jsonl` contém 32 rascunhos e candidatos sintéticos de **rascunho**. É uma semente para revisão humana do esquema e da diversidade, não é benchmark validado nem corpus aprovado para ajuste.
 
-```json
-{"draft":"Eu queria","locale":"pt-BR","continuations":["conversar um pouco.","tomar água.","descansar agora."]}
-{"draft":"Você pode me ajudar","locale":"pt-BR","continuations":["a abrir a janela?","com esse aplicativo?","a ligar para alguém?"]}
-```
+O formato é JSONL: um objeto por linha com `id`, `locale`, `draft`, `continuations`, `scenario` e `review_status`. Os campos de cenário/revisão são metadados; não devem ser enviados como contexto de inferência. A ampliação do conjunto deve separar treino, validação e teste por cenário/template e paráfrase.
 
 Cobrir conversa cotidiana e aberta: saudações, opinião, humor, afeto, rotina, preferências, perguntas, relato, recusa, escolha, conforto, necessidades e assunto livre. Equilibrar respostas curtas e longas, variações regionais legítimas, informalidade e pontuação brasileira. Incluir contrações, artigos, preposições, gênero/número e tempos verbais sem impor uma forma “correta” a toda frase. A comunicação não pode ficar limitada a dor, cuidados ou pedidos básicos.
 
@@ -56,7 +53,7 @@ Não selecionar formato/runtime Android nesta etapa. A prova de conceito deverá
 
 ## Avaliação
 
-Construir primeiro um benchmark pt-BR revisável por humanos, com rascunhos de vários comprimentos e temas. Avaliar:
+Revisar o seed sintético antes de usá-lo como benchmark. Em seguida, ampliar um conjunto pt-BR revisável por humanos, com rascunhos de vários comprimentos e temas. Avaliar:
 
 - utilidade e naturalidade de pelo menos uma sugestão no Top-3;
 - preservação da intenção e ausência de adições factuais não autorizadas;
@@ -79,7 +76,7 @@ Seleção de uma sugestão apenas insere texto no rascunho. A pessoa ainda pode 
 
 Nesta preparação, entregar somente:
 
-1. benchmark sintético inicial e esquema versionado, fora de qualquer dado pessoal;
+1. revisão humana do seed sintético e esquema versionado;
 2. script reproduzível para avaliação comparativa, sem credenciais e sem upload automático;
 3. tabela de resultados base vs. ajuste e quantização, com limites conhecidos;
 4. relatório de licença e runtime Android possível;
