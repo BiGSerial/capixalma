@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Ícone Capixalma</title>
+  <desc id="desc">Símbolo de voz e mar em linhas fluidas sobre fundo azul petróleo.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#174E5A"/>
+      <stop offset="1" stop-color="#103642"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M352 139c-26-24-61-37-98-37-86 0-156 70-156 156s70 156 156 156c64 0 118-38 142-93"
+        fill="none" stroke="#F7F4EC" stroke-width="27" stroke-linecap="round"/>
+  <path d="M143 278c38-28 76-42 115-42 37 0 69 13 108 39"
+        fill="none" stroke="#75D5D0" stroke-width="22" stroke-linecap="round"/>
+  <path d="M169 328c29-18 58-27 88-27 25 0 48 6 71 18"
+        fill="none" stroke="#75D5D0" stroke-width="17" stroke-linecap="round" opacity=".92"/>
+  <circle cx="366" cy="151" r="23" fill="#E99398"/>
+</svg>
