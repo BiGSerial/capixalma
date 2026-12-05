@@ -30,11 +30,12 @@ Data: 2026-12-04. Branch: `chore/architecture-foundation`.
 
 Execução no aparelho (APK debug, não otimizado; valores indicativos, não são baseline):
 - `AppLaunchTest.abreShellComTituloAcessivel`: **OK (1 teste)** via `am instrument`.
-- Inicialização a frio (`am start -W -S`): TotalTime 1177 ms e 1056 ms (2 amostras).
+- Inicialização a frio (`am start -W -S`), 8 amostras válidas: 1049–1139 ms, mediana ~1.100 ms.
 - Memória: TOTAL PSS ~92 MB (debug).
+- Inspeção visual por captura de tela, em paisagem (2000x1200) e retrato (1200x2000): conteúdo centralizado, respeitando a barra de status e a barra de tarefas da Samsung; tema escuro de alto contraste seguindo o sistema.
 
 Observações:
-- A conexão USB cai sob tráfego maior (`error: closed`) e volta sozinha; o log do Windows mostra o aparelho sendo reconhecido de novo. Suspeita: cabo ou porta. Para medições confiáveis, trocar o cabo ou usar a Depuração por Wi-Fi.
+- Queda da conexão ADB: o logcat do adbd mostrou `FUNCTIONFS_SUSPEND` seguido de `connection terminated`, ou seja, o PC suspendia a porta USB. Resolvido trocando de porta (20/20 comandos e 50 MB transferidos sem queda). Se voltar a acontecer, desativar a suspensão seletiva de USB do Windows ou usar a Depuração por Wi-Fi.
 - `./gradlew connectedDebugAndroidTest` não enxerga o aparelho no WSL (o ADB do Linux não tem USB). Usar `adb.exe install` + `am instrument` ou usbipd-win (ver docs/development.md).
 - Com ~3,4 GiB de RAM e ~1,4 GB livres, a meta provisória de ≤1 GB de PSS com modelo neural (architecture.md) é arriscada; revisar na Sprint 005.
 
