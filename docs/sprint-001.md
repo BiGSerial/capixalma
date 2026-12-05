@@ -99,7 +99,22 @@ Simulado por eventos de tecla injetados (`input text`, `input keyevent`, `input 
 - Enter fala (16 ms até o início).
 
 ### Estado do aparelho após os testes
-Restaurados: modo avião, "permanecer ativo" (estava desligado), escala de fonte 1,1, rotação automática, TalkBack desligado e volumes de mídia/alarme (7 e 11). Os pacotes de teste foram removidos. Continuam instalados `br.com.capixalma.debug` e `br.com.capixalma.profile`, com dados de teste apenas, gerados pelo monkey e pelos testes.
+Restaurados: modo avião (já estava ligado na rodada do Piper e assim ficou), "permanecer ativo" (estava desligado), escala de fonte 1,1, rotação automática, TalkBack desligado e volumes de mídia/alarme (7 e 11). Os pacotes de teste foram removidos. Continuam instalados `br.com.capixalma.debug` e `br.com.capixalma.profile`, com dados de teste apenas, gerados pelo monkey e pelos testes.
+
+## Piper TTS offline (ADR 0005 → [ADR 0007](adr/0007-piper-tts.md))
+- Módulo `:engine:piper`, com sherpa-onnx 1.13.8 apenas para arm64-v8a.
+  - O SHA-256 do AAR confere com o digest do release no GitHub.
+  - `SpeechRouter` usa o Android TTS como contingência explícita, e o refaz antes do primeiro áudio quando o Piper falha.
+- Seis vozes elegíveis (Cadu, Jeff e Faber, cada uma em INT8 e FP32), instaladas pelo SAF a partir de ZIPs autenticados pelo catálogo compilado no app.
+  - Os modelos não estão no APK, e o app não tem INTERNET.
+  - Edresson foi excluída por ter licença NC-SA.
+- `VoiceBenchmarkTest` no SM-P619, em modo avião e build debug:
+  - 6/6 pacotes instalados e o adulterado rejeitado;
+  - 1º áudio com mediana de 215–348 ms (FP32) e 532–867 ms (INT8);
+  - PSS carregado de ~170 MB (FP32) e ~126 MB (INT8).
+  - Tabela completa no ADR 0007.
+- `assembleDebug test lint`: verde, 88 testes unitários.
+- **Pendente:** avaliação auditiva humana dos WAVs gerados, medição em `profile`, instalação pelo SAF na interface, sessão prolongada com o Piper e SBOM (versão do ONNX Runtime).
 
 ## Limitações e pendências
 1. **TalkBack não validado manualmente.** Ao ser ativado via ADB, abriu o tutorial do sistema; conduzi-lo por gestos simulados não daria evidência confiável. A cobertura é só automática: ATF e rótulos. Precisa de teste manual.

@@ -62,6 +62,20 @@ adb shell head -3 /proc/meminfo
 ```
 Não registre serial, IMEI, `ro.serialno`, contas nem outros identificadores únicos.
 
+## Vozes Piper (opcional)
+Os pacotes de voz não ficam no repositório nem no APK. Para gerá-los a partir dos releases oficiais do sherpa-onnx, conferindo o SHA-256 de cada arquivo:
+```bash
+python3 -I scripts/voice_packages.py --out build/voice-packages --cache build/voice-cache
+# --catalog imprime os hashes para regenerar engine/piper/.../VoiceCatalogData.kt
+```
+No app, em Ajustes, toque em "Instalar pacote de voz…" e escolha o ZIP. Benchmark no aparelho, fora do CI:
+```bash
+adb push build/voice-packages/*.zip /sdcard/Android/data/br.com.capixalma.debug/files/voice-packages/
+adb shell am instrument -w -e class br.com.capixalma.VoiceBenchmarkTest \
+  br.com.capixalma.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb pull /sdcard/Android/data/br.com.capixalma.debug/files/bench build/bench
+```
+
 ## Atualizar dependências
 1. Altere `gradle/libs.versions.toml` (ou aceite o PR do Dependabot).
 2. Confirme a compatibilidade nas tabelas oficiais (AGP, Kotlin) e na data de publicação.
