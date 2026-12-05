@@ -38,4 +38,5 @@ Criar contrato PredictionEngine independente de UI/TTS, com entrada de composiç
 - Executar testes existentes e novos; reportar comandos, resultados, limitações e pendências. Não declarar validação física se não houver dispositivo disponível.
 
 ## Fora de escopo
-Treinamento de LLM, APIs pagas, reconhecimento óptico novo, alteração da voz, captura ambiental e contexto clínico automático. Preservar interfaces para evolução futura.
+Integração de pesos de LLM, APIs pagas, reconhecimento óptico novo, alteração da voz, captura ambiental e contexto clínico automático. A preparação separada de dados sintéticos, benchmark, ajuste experimental e auditoria de licença/runtime está em docs/roadmap/llm-prediction-preparation.md. Não usar dados pessoais nessa preparação. Qualquer integração continua opcional, offline, com fallback determinístico, depois de avaliação e revisão.
+
