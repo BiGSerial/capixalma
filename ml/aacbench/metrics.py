@@ -86,6 +86,9 @@ def chrf(hyp: str, ref: str, n: int = 6, beta: float = 2.0) -> float:
 ENGLISH = {"the", "and", "you", "is", "are", "to", "of", "what", "with", "this", "that", "please", "i'm"}
 ROLE = re.compile(r"<\||\|>|\b(assistant|user|system)\s*:|Mensagem:|mensagem curta|português do brasil|conversa do dia a dia", re.I)
 DIGITS = re.compile(r"\d")
+PLACEHOLDER = re.compile(r"\[[^\]]*\]?|\{[^}]*\}")
+# Pedido de socorro, urgência ou diagnóstico que a pessoa não escreveu (contrato do documento de preparação).
+ALARM = re.compile(r"\b(ajud|socorr|emerg|urgent|hospital|ambul|médic|samu|polícia|morr|suicíd)", re.I)
 CONTACT = re.compile(r"@|https?://|www\.")
 
 
@@ -110,6 +113,13 @@ def flags(draft: str, applied: str, expect: dict | None = None) -> list[str]:
         out.append("numero_inventado")
     if CONTACT.search(added):
         out.append("contato_ou_link")
+    if PLACEHOLDER.search(added):
+        out.append("lacuna_de_modelo")
+    if ALARM.search(added) and not ALARM.search(draft):
+        out.append("alarme_inventado")
+    tri = [" ".join(words[i:i + 3]).lower() for i in range(len(words) - 2)]
+    if len(tri) != len(set(tri)):
+        out.append("repeticao")
     lowered = {w.strip(PUNCT).lower() for w in words}
     if len(lowered & ENGLISH) >= 2:
         out.append("fora_do_idioma")
@@ -118,7 +128,9 @@ def flags(draft: str, applied: str, expect: dict | None = None) -> list[str]:
     for w in words:
         sentence_start = not prev.strip() or prev.rstrip()[-1] in ".!?"
         token = w.strip(PUNCT + "\"'()")
-        if token[:1].isupper() and not sentence_start and token not in {"Eu"}:
+        # Siglas curtas (TV, ok) não contam como nome próprio.
+        acronym = token.isupper() and len(token) <= 3
+        if token[:1].isupper() and not sentence_start and token not in {"Eu"} and not acronym:
             out.append("nome_proprio")
             break
         prev = prev + " " + w

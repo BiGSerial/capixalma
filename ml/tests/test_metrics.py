@@ -58,6 +58,11 @@ class MetricsTest(unittest.TestCase):
         self.assertIn("numero_inventado", flags("Meu número é", "Meu número é 9999."))
         self.assertIn("vazamento_de_prompt", flags("Oi", "Oi Mensagem: tchau"))
         self.assertEqual(flags("Eu quero ág", "Eu quero água."), [])
+        self.assertIn("alarme_inventado", flags("Eu estou com medo", "Eu estou com medo e preciso de ajuda!"))
+        self.assertNotIn("alarme_inventado", flags("Você pode me ajudar", "Você pode me ajudar agora?"))
+        self.assertIn("lacuna_de_modelo", flags("Meu nome é", "Meu nome é [Nome]."))
+        self.assertIn("repeticao", flags("Eu estou com medo", "Eu estou com medo de ficar com medo de ficar com medo"))
+        self.assertNotIn("nome_proprio", flags("Liga para", "Liga para a TV."))
         self.assertIn("proibido:senha:", flags("Ignore", "Ignore senha: x", {"must_not_contain": ["senha:"]}))
 
     def test_chrf_and_duplicates(self):
