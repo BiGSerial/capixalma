@@ -13,6 +13,10 @@ Status: proposta para revisão do mantenedor. Data: 2026-12-04.
 | Compose BOM | 2026.11.01 (Compose 1.13) | https://dl.google.com/android/maven2/androidx/compose/compose-bom/maven-metadata.xml |
 | activity-compose / core-ktx / lifecycle | 1.13.0 / 1.19.1 / 2.11.0 | Google Maven |
 | kotlinx-coroutines | 1.11.0 (Apache-2.0) | Maven Central; SHA-1 conferido |
+| Room (+ plugin Gradle) | 2.8.5 | Google Maven (Sprint 001, ADR 0005) |
+| KSP | 2.3.14 (exige KGP ≥ 2.2.10, AGP ≥ 8.12) | Maven Central, notas em github.com/google/ksp/releases |
+| DataStore Preferences | 1.3.0 | Google Maven |
+| lifecycle-viewmodel-compose | 2.11.0 | Google Maven |
 | junit / androidx.test ext / runner | 4.13.2 / 1.3.0 / 1.7.0 | Maven Central / Google Maven |
 
 ## Justificativa
