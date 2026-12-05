@@ -42,6 +42,8 @@ adb.exe shell am instrument -w -r br.com.capixalma.debug.test/androidx.test.runn
 ```
 O `adb.exe` precisa de caminhos Windows (`wslpath -w`). Copiar os APKs para `%TEMP%` evita lentidão com `\\wsl$`.
 
+Se a conexão cair com `error: closed`, veja `adb logcat | grep adbd`. Um `FUNCTIONFS_SUSPEND` indica que o PC está suspendendo a porta USB: troque de porta (prefira as traseiras) ou desative a suspensão seletiva de USB.
+
 Instalar e abrir: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Coleta do SM-P619 (sem identificadores únicos)
