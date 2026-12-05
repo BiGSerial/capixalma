@@ -26,6 +26,11 @@ public class DataStoreSettingsRepository(private val store: DataStore<Preference
             prefs[SPEECH_PITCH] = next.speechPitch
             prefs[PHRASE_TAP_SPEAKS] = next.phraseTapSpeaks
             prefs[AUTO_CAPITALIZE] = next.autoCapitalize
+            prefs[SYNTHESIZER] = next.synthesizer.name
+            val voice = next.piperVoiceId
+            if (voice == null) prefs.remove(PIPER_VOICE) else prefs[PIPER_VOICE] = voice
+            prefs[PIPER_INTONATION] = next.piperIntonationVariation
+            prefs[PIPER_RHYTHM] = next.piperRhythmVariation
         }
     }
 
@@ -39,6 +44,10 @@ public class DataStoreSettingsRepository(private val store: DataStore<Preference
             speechPitch = this[SPEECH_PITCH] ?: defaults.speechPitch,
             phraseTapSpeaks = this[PHRASE_TAP_SPEAKS] ?: defaults.phraseTapSpeaks,
             autoCapitalize = this[AUTO_CAPITALIZE] ?: defaults.autoCapitalize,
+            synthesizer = enumOrDefault(this[SYNTHESIZER], defaults.synthesizer),
+            piperVoiceId = this[PIPER_VOICE],
+            piperIntonationVariation = this[PIPER_INTONATION] ?: defaults.piperIntonationVariation,
+            piperRhythmVariation = this[PIPER_RHYTHM] ?: defaults.piperRhythmVariation,
         ).sanitized()
     }
 
@@ -53,6 +62,10 @@ public class DataStoreSettingsRepository(private val store: DataStore<Preference
         val SPEECH_PITCH = floatPreferencesKey("speech_pitch")
         val PHRASE_TAP_SPEAKS = booleanPreferencesKey("phrase_tap_speaks")
         val AUTO_CAPITALIZE = booleanPreferencesKey("auto_capitalize")
+        val SYNTHESIZER = stringPreferencesKey("synthesizer")
+        val PIPER_VOICE = stringPreferencesKey("piper_voice_id")
+        val PIPER_INTONATION = floatPreferencesKey("piper_intonation_variation")
+        val PIPER_RHYTHM = floatPreferencesKey("piper_rhythm_variation")
     }
 }
 

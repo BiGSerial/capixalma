@@ -16,6 +16,11 @@ class CapixalmaApplication : Application() {
         container = AppContainer(this)
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_BACKGROUND) container.onBackgroundMemoryPressure()
+    }
+
     // Apenas em builds depuráveis: expõe I/O na main thread e vazamentos cedo.
     private fun enableStrictMode() {
         StrictMode.setThreadPolicy(

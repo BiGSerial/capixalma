@@ -20,9 +20,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val speech = (application as CapixalmaApplication).container.speech
+        val container = (application as CapixalmaApplication).container
         setContent {
-            CapixalmaRoot(viewModel = viewModel, speech = speech)
+            CapixalmaRoot(viewModel = viewModel, container = container)
         }
     }
 
