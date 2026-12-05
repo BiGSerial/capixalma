@@ -90,3 +90,8 @@ adb pull /sdcard/Android/data/br.com.capixalma.debug/files/bench build/bench
    ```
    Confira os artefatos novos no diff contra os checksums publicados no repositório de origem.
 4. Atualize a ADR 0002.
+
+## Predição (ADR 0008)
+- `./gradlew :engine:prediction:test` roda as regras, o léxico e a avaliação de economia de ações (relatório em `engine/prediction/build/reports/prediction-eval.txt`).
+- O léxico (`pt-BR.lex`) e o corpus semente (`pt-BR.seed`) ficam em `engine/prediction/src/main/resources/br/com/capixalma/engine/prediction/`. Ao editá-los, mantenha o cabeçalho de versão e licença e rode a avaliação: sugestões úteis e economia não devem cair sem justificativa.
+- Benchmark no aparelho: `PredictionBenchmarkTest` (com tela desbloqueada). Os comandos estão em `docs/predictive-communication-report.md`.
