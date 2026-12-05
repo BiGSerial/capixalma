@@ -42,6 +42,14 @@ android {
             )
             // Sem signingConfig: chaves nunca entram no repositório.
         }
+        // Igual ao release (R8, sem depuração), assinado com a chave de debug local.
+        // Só para medir desempenho real no aparelho; nunca distribuir.
+        create("profile") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".profile"
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
@@ -51,6 +59,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Não embutir o bloco de metadados de dependências cifrado para o Google Play.
@@ -85,6 +94,9 @@ kotlin {
 
 dependencies {
     implementation(project(":core:domain"))
+    implementation(project(":core:data"))
+    implementation(project(":engine:speech"))
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -99,5 +111,11 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4.accessibility)
+    androidTestImplementation(libs.kotlin.test.junit)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

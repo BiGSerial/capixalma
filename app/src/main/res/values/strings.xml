@@ -1,6 +1,132 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt">
     <string name="app_name">Capixalma</string>
-    <string name="tagline">A liberdade de continuar sendo.</string>
-    <string name="shell_status">Em preparação. A comunicação essencial chega na próxima etapa.</string>
+
+    <!-- Ações principais -->
+    <string name="action_speak">Falar</string>
+    <string name="action_stop">Parar</string>
+    <string name="action_clear">Apagar tudo</string>
+    <string name="action_attention">Chamar atenção</string>
+    <string name="action_large">Ampliar</string>
+    <string name="action_phrases">Editar frases</string>
+    <string name="action_settings">Ajustes</string>
+    <string name="back">Voltar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Salvar</string>
+    <string name="edit">Editar</string>
+    <string name="delete">Excluir</string>
+
+    <!-- Compositor -->
+    <string name="composer_placeholder">Escreva aqui usando o teclado abaixo.</string>
+    <string name="composer_loading">Carregando o texto salvo…</string>
+    <string name="composer_empty_a11y">Área de texto vazia</string>
+    <string name="composer_text_a11y">Texto: %1$s</string>
+    <string name="composer_cursor_a11y">Cursor na posição %1$d de %2$d</string>
+    <string name="composer_selection_a11y">%1$d caracteres selecionados</string>
+    <string name="clear_confirm_title">Apagar todo o texto?</string>
+    <string name="clear_confirm_text">Você pode recuperar com Desfazer.</string>
+    <string name="clear_confirm_yes">Apagar</string>
+
+    <!-- Edição -->
+    <string name="edit_left">◀ Cursor</string>
+    <string name="edit_right">Cursor ▶</string>
+    <string name="edit_select_word">Selecionar palavra</string>
+    <string name="edit_select_all">Selecionar tudo</string>
+    <string name="edit_undo">Desfazer</string>
+    <string name="edit_redo">Refazer</string>
+
+    <!-- Teclado -->
+    <string name="key_shift">Maiúsc.</string>
+    <string name="key_shift_off_a11y">Maiúsculas desligadas</string>
+    <string name="key_shift_once_a11y">Maiúscula na próxima letra</string>
+    <string name="key_shift_locked_a11y">Maiúsculas travadas</string>
+    <string name="key_backspace">Apagar</string>
+    <string name="key_backspace_a11y">Apagar caractere</string>
+    <string name="key_space">Espaço</string>
+    <string name="key_letters">ABC</string>
+    <string name="key_letters_a11y">Mostrar letras</string>
+    <string name="key_accents">á é</string>
+    <string name="key_accents_a11y">Mostrar acentos</string>
+    <string name="key_symbols">123</string>
+    <string name="key_symbols_a11y">Mostrar números e pontuação</string>
+    <string name="key_comma_a11y">vírgula</string>
+    <string name="key_period_a11y">ponto</string>
+    <string name="key_question_a11y">ponto de interrogação</string>
+    <string name="key_exclamation_a11y">ponto de exclamação</string>
+
+    <!-- Respostas e frases -->
+    <string name="yes">Sim</string>
+    <string name="no">Não</string>
+    <string name="yes_a11y">Falar sim</string>
+    <string name="no_a11y">Falar não</string>
+    <string name="favorites">Favoritas</string>
+    <string name="phrases_empty">Nenhuma frase aqui. Use Editar frases para adicionar.</string>
+    <string name="phrase_insert_a11y">Toque para inserir no texto</string>
+    <string name="phrase_speak_a11y">Toque para falar</string>
+    <string name="phrases_title">Frases</string>
+    <string name="phrases_pick_category">Escolha uma categoria para adicionar frases.</string>
+    <string name="phrase_add">Nova frase</string>
+    <string name="phrase_save_draft">Salvar texto atual como frase</string>
+    <string name="phrase_edit_title">Editar frase</string>
+    <string name="phrase_delete_title">Excluir esta frase?</string>
+    <string name="phrase_favorite">Favoritar</string>
+    <string name="phrase_unfavorite">Desfavoritar</string>
+    <string name="category_add">Nova categoria</string>
+    <string name="category_rename">Renomear categoria</string>
+    <string name="category_delete">Excluir categoria</string>
+    <string name="category_delete_title">Excluir categoria?</string>
+    <string name="category_delete_text">A categoria \"%1$s\" e as %2$d frases dela serão excluídas.</string>
+
+    <!-- Tela ampliada -->
+    <string name="large_flip">Virar</string>
+    <string name="large_empty">Escreva um texto para ampliar.</string>
+
+    <!-- Chamada de atenção -->
+    <string name="attention_active">Chamando atenção…</string>
+    <string name="attention_muted">O volume de alarme está zerado. Aumente o volume para ser ouvido.</string>
+    <string name="attention_disclaimer">Esta chamada é um som local e não é um serviço de emergência. Mantenha outro meio de chamar o cuidador.</string>
+
+    <!-- Fala -->
+    <string name="speech_speaking">Falando…</string>
+    <string name="speech_initializing">Preparando a voz…</string>
+    <string name="speech_failed">Não foi possível falar. O texto continua na tela.</string>
+    <string name="speech_unavailable_short">Voz indisponível. O texto continua na tela. Veja Ajustes.</string>
+    <string name="speech_ready">Voz pronta, sem internet: %1$s (%2$s).</string>
+    <string name="speech_voice_language_default">voz padrão do idioma</string>
+    <string name="speech_no_offline_voice">Nenhuma voz em português do Brasil que funcione sem internet foi encontrada. Instale uma voz nas configurações do sistema.</string>
+    <string name="speech_init_failed">O serviço de voz do sistema não iniciou. Tente novamente ou verifique as configurações do sistema.</string>
+    <string name="speech_no_engine">Nenhum motor de voz encontrado neste aparelho.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_appearance">Aparência</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Do sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="settings_text_size">Tamanho do texto</string>
+    <string name="settings_target_size">Tamanho dos botões</string>
+    <string name="target_standard">Padrão</string>
+    <string name="target_large">Grande</string>
+    <string name="target_extra_large">Muito grande</string>
+    <string name="settings_writing">Escrita e frases</string>
+    <string name="settings_auto_capitalize">Maiúscula automática no início da frase</string>
+    <string name="settings_phrase_tap_speaks">Tocar em uma frase fala imediatamente</string>
+    <string name="settings_voice">Voz</string>
+    <string name="settings_speech_rate">Velocidade da voz</string>
+    <string name="settings_speech_pitch">Tom da voz</string>
+    <string name="settings_voice_test">Testar voz</string>
+    <string name="settings_voice_sample">Olá, esta é a minha voz.</string>
+    <string name="settings_voice_retry">Procurar voz novamente</string>
+    <string name="settings_voice_system">Configurações de voz do sistema</string>
+    <string name="settings_voice_install">Instalar vozes</string>
+    <string name="settings_voice_offline_note">O Capixalma usa somente vozes instaladas no aparelho, que funcionam sem internet. Vozes que dependem de rede nunca são usadas, para que nada do que você escreve saia do aparelho.</string>
+    <string name="settings_attention">Chamada de atenção</string>
+    <string name="settings_attention_test">Testar som</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_about_text">Capixalma %1$s. Software livre sob a licença GNU GPL v3. Sem conta, sem anúncios e sem rastreamento: os dados ficam neste aparelho e não há histórico de conversas.</string>
+    <string name="decrease">Diminuir %1$s</string>
+    <string name="increase">Aumentar %1$s</string>
+    <string name="decrease_short">Diminuir</string>
+    <string name="increase_short">Aumentar</string>
 </resources>
