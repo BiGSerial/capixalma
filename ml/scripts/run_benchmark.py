@@ -60,6 +60,13 @@ def make_engine(name, args):
     if name == "lora-branch-cpu4":
         # Aproximação de custo em CPU com 4 threads (fp32); não é o runtime do tablet.
         return Filtered(lora_branch(device="cpu", dtype="float32", threads=4), name)
+    if name.startswith("lora-gguf-"):
+        # Ex.: lora-gguf-Q4_K_M: modelo convertido/quantizado pelo llama.cpp (ml/runs/gguf).
+        from aacbench.llamacpp import GGUFEngine
+        quant = name.removeprefix("lora-gguf-")
+        return Filtered(GGUFEngine(name, str(ROOT / "vendor/llama.cpp/build-host/bin/llama-server"),
+                                   str(ROOT / f"runs/gguf/lora-{quant}.gguf"), branches=args.branches,
+                                   max_new_tokens=args.max_new_tokens, max_words=args.max_words), name)
     if name == "base-int8-cpu":
         return HFEngine(name, model_dir("qwen3-0.6b-base"), "base", device="cpu", dtype="float32", quantize_int8=True)
     raise SystemExit(f"motor desconhecido: {name}")
@@ -165,7 +172,7 @@ def main():
         results["engines"][name] = per
         print(name, json.dumps({s: {k: {x: v for x, v in r.items() if x != "screens"} for k, r in per[s].items()}
                                 for s in sets}, ensure_ascii=False), per["latency_ms"])
-        for part in (engine, getattr(engine, "lexical", None)):
+        for part in (engine, getattr(engine, "lexical", None), getattr(engine, "inner", None)):
             if hasattr(part, "close"):
                 part.close()
         del engine
