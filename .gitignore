@@ -36,3 +36,10 @@ google-services.json
 
 # Configuração local de ferramentas
 .claude/settings.local.json
+
+# Experimentos de LLM (pesos, ambientes e resultados locais nunca vão ao Git)
+ml/.venv/
+ml/models/
+ml/runs/
+__pycache__/
+*.pyc
