@@ -2,6 +2,9 @@ package br.com.capixalma.core.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import br.com.capixalma.core.data.settings.DataStoreSettingsRepository
+import br.com.capixalma.core.domain.prediction.SpeakerGender
+import br.com.capixalma.core.domain.settings.InputMode
+import br.com.capixalma.core.domain.settings.SuggestionCount
 import br.com.capixalma.core.domain.settings.Synthesizer
 import br.com.capixalma.core.domain.settings.TargetSize
 import br.com.capixalma.core.domain.settings.ThemeMode
@@ -51,5 +54,27 @@ class DataStoreSettingsRepositoryTest {
         repo.update { it.copy(piperVoiceId = null) }
         assertEquals(null, repo.settings.first().piperVoiceId)
         assertEquals(Synthesizer.PIPER, repo.settings.first().synthesizer)
+    }
+
+    @Test
+    fun `aprendizado vem desligado e modo preditivo é o padrão`() = runTest {
+        val saved = repository().settings.first()
+        assertEquals(false, saved.learningEnabled)
+        assertEquals(InputMode.PREDICTIVE, saved.inputMode)
+    }
+
+    @Test
+    fun `grava preferências de predição`() = runTest {
+        val repo = repository()
+
+        repo.update {
+            it.copy(inputMode = InputMode.KEYBOARD, suggestionCount = SuggestionCount.FEW, speakerGender = SpeakerGender.FEMININE, learningEnabled = true)
+        }
+
+        val saved = repo.settings.first()
+        assertEquals(InputMode.KEYBOARD, saved.inputMode)
+        assertEquals(SuggestionCount.FEW, saved.suggestionCount)
+        assertEquals(SpeakerGender.FEMININE, saved.speakerGender)
+        assertEquals(true, saved.learningEnabled)
     }
 }

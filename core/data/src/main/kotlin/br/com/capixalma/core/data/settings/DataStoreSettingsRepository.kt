@@ -31,6 +31,10 @@ public class DataStoreSettingsRepository(private val store: DataStore<Preference
             if (voice == null) prefs.remove(PIPER_VOICE) else prefs[PIPER_VOICE] = voice
             prefs[PIPER_INTONATION] = next.piperIntonationVariation
             prefs[PIPER_RHYTHM] = next.piperRhythmVariation
+            prefs[INPUT_MODE] = next.inputMode.name
+            prefs[SUGGESTION_COUNT] = next.suggestionCount.name
+            prefs[SPEAKER_GENDER] = next.speakerGender.name
+            prefs[LEARNING_ENABLED] = next.learningEnabled
         }
     }
 
@@ -48,6 +52,10 @@ public class DataStoreSettingsRepository(private val store: DataStore<Preference
             piperVoiceId = this[PIPER_VOICE],
             piperIntonationVariation = this[PIPER_INTONATION] ?: defaults.piperIntonationVariation,
             piperRhythmVariation = this[PIPER_RHYTHM] ?: defaults.piperRhythmVariation,
+            inputMode = enumOrDefault(this[INPUT_MODE], defaults.inputMode),
+            suggestionCount = enumOrDefault(this[SUGGESTION_COUNT], defaults.suggestionCount),
+            speakerGender = enumOrDefault(this[SPEAKER_GENDER], defaults.speakerGender),
+            learningEnabled = this[LEARNING_ENABLED] ?: defaults.learningEnabled,
         ).sanitized()
     }
 
@@ -66,6 +74,10 @@ public class DataStoreSettingsRepository(private val store: DataStore<Preference
         val PIPER_VOICE = stringPreferencesKey("piper_voice_id")
         val PIPER_INTONATION = floatPreferencesKey("piper_intonation_variation")
         val PIPER_RHYTHM = floatPreferencesKey("piper_rhythm_variation")
+        val INPUT_MODE = stringPreferencesKey("input_mode")
+        val SUGGESTION_COUNT = stringPreferencesKey("suggestion_count")
+        val SPEAKER_GENDER = stringPreferencesKey("speaker_gender")
+        val LEARNING_ENABLED = booleanPreferencesKey("learning_enabled")
     }
 }
 
