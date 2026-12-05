@@ -2,7 +2,7 @@
 ## Plataforma
 Android nativo, Kotlin, Jetpack Compose, single Activity, ViewModel/StateFlow, coroutines, UDF, Room, DataStore, Gradle Kotlin DSL e version catalog. minSdk 31 (Android 12); compile/target SDK estáveis compatíveis com ferramentas e distribuição, fixar versões no bootstrap. ARM64 prioritário, verificar ABI real. Sem backend obrigatório, login ou permissão INTERNET no MVP. Identificador provisório br.com.capixalma; confirmar namespace antes de publicar.
 
-SM-P619: edição LTE 2022, 4 GB RAM, tela 10,4" 2000x1200, USB 2.0, câmera frontal 5 MP. Família Qualcomm Snapdragon 720G/732G; confirmar SoC e Android instalado via ADB. Não presumir aceleração neural ou câmera externa funcional.
+SM-P619: edição LTE 2022, 4 GB RAM, tela 10,4" 2000x1200, USB 2.0, câmera frontal 5 MP. SoC confirmado via ADB em 2026-12-04: SM7125 (Snapdragon 720G), arm64-v8a, Android 14 (API 34), ~3,4 GiB de RAM visível ao sistema (ver docs/sprint-000.md). Não presumir aceleração neural ou câmera externa funcional.
 
 ## Módulos Gradle
 :app (composition root, navegação, DI manual inicialmente)

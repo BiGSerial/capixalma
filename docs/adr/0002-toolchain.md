@@ -12,6 +12,7 @@ Status: proposta para revisão do mantenedor. Data: 2026-12-04.
 | compileSdk / targetSdk / minSdk | 37.1 / 37 / 31 | AGP 9.3 suporta até API 37 |
 | Compose BOM | 2026.11.01 (Compose 1.13) | https://dl.google.com/android/maven2/androidx/compose/compose-bom/maven-metadata.xml |
 | activity-compose / core-ktx / lifecycle | 1.13.0 / 1.19.1 / 2.11.0 | Google Maven |
+| kotlinx-coroutines | 1.11.0 (Apache-2.0) | Maven Central; SHA-1 conferido |
 | junit / androidx.test ext / runner | 4.13.2 / 1.3.0 / 1.7.0 | Maven Central / Google Maven |
 
 ## Justificativa
@@ -26,7 +27,7 @@ Status: proposta para revisão do mantenedor. Data: 2026-12-04.
 - O manifesto remove `INTERNET` mesmo que uma biblioteca a declare. `scripts/check-manifest-permissions.sh` barra no CI qualquer permissão nova.
 - `allowBackup=false` e `data_extraction_rules` excluem tudo de backup em nuvem e de transferência entre aparelhos.
 - Release com R8 (`isMinifyEnabled`, `isShrinkResources`), sem signingConfig no repositório e sem o blob de metadados de dependências do Google Play (`dependenciesInfo`).
-- Kotlin `allWarningsAsErrors`; lint com `warningsAsErrors`, `checkDependencies` e relatório SARIF; domínio com `explicitApi()`.
+- Kotlin `allWarningsAsErrors`; lint com `warningsAsErrors` e `checkDependencies` (o AGP 9.3 sempre gera SARIF); domínio com `explicitApi()`.
 - StrictMode (detectAll/log) só em builds depuráveis.
 - CI com `contents: read`, ações fixadas por SHA, `persist-credentials: false`, validação do wrapper e cache somente leitura fora da `main`.
 - Cores dinâmicas desativadas: a paleta de alto contraste é previsível.
