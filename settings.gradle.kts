@@ -24,6 +24,19 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // sherpa-onnx (Apache-2.0) não publica em Maven Central: usa o AAR oficial do release
+        // no GitHub. Repositório exclusivo para um único módulo; o SHA-256 é fixado em
+        // gradle/verification-metadata.xml e confere com o digest publicado no release.
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/k2-fsa/sherpa-onnx/releases/download/") {
+                    name = "sherpaOnnxReleases"
+                    patternLayout { artifact("v[revision]/[module]-[revision].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.k2fsa.sherpa.onnx", "sherpa-onnx-static-link-onnxruntime") }
+        }
     }
 }
 
@@ -33,3 +46,4 @@ include(":app")
 include(":core:domain")
 include(":core:data")
 include(":engine:speech")
+include(":engine:piper")
