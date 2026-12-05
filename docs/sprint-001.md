@@ -1,5 +1,5 @@
 # Sprint 001 — Comunicação essencial: relatório
-Data: 2026-12-04. Branch: `feature/sprint-001-communication` (base `developed`). Plano: [sprint-001-plan.md](sprint-001-plan.md). Decisões: [ADR 0005](adr/0005-comunicacao-essencial.md).
+Data: 2026-12-04. Branch: `feature/sprint-001-communication` (base `developed`). Plano: [sprint-001-plan.md](sprint-001-plan.md). Decisões: [ADR 0006](adr/0006-comunicacao-essencial.md).
 
 ## Entregas
 | Item | Situação |
@@ -110,7 +110,7 @@ Restaurados: modo avião, "permanecer ativo" (estava desligado), escala de fonte
 6. A maiúscula automática força maiúscula no início de frase. Para minúscula, é preciso desligar a opção.
 7. Desfazer só em memória: perde-se ao encerrar o processo; o rascunho, não.
 8. Limite de 2.000 caracteres no compositor.
-9. Inventário SPDX/SBOM formal pendente antes de distribuir. A auditoria manual de licenças está no ADR 0005.
+9. Inventário SPDX/SBOM formal pendente antes de distribuir. A auditoria manual de licenças está no ADR 0006.
 10. O CI desta branch não rodou (sem push). Local: verde.
 11. Room 3 não foi adotado. Avaliar em ADR próprio.
 12. A abertura a frio teve 1 outlier (931 ms) em 10 amostras. A causa não foi investigada.
