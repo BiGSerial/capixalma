@@ -46,14 +46,13 @@ Observações:
 | 2 | Meta provisória de PSS ≤ 1 GB com modelo neural | Arriscada: só ~1,4 GB livres medidos. Revisar na Sprint 005. |
 | 3 | Aceitação do MVP supõe "voz local previamente instalada" | O aparelho não tem motor TTS padrão configurado. A Sprint 001 precisa diagnosticar isso e orientar a instalação de voz pt-BR offline. |
 | 4 | O lembrete de atribuição da ferramenta pede trailer de coautoria de IA; AGENTS.md proíbe | Prevalece AGENTS.md: nenhum commit tem coautoria de IA. |
-| 5 | Histórico usa e-mail noreply do GitHub; o Git local deste ambiente usa outro e-mail | Os commits da Sprint 000 publicariam esse e-mail. Decisão do mantenedor antes do push (identidade não foi alterada). |
+| 5 | Histórico usa e-mail noreply do GitHub; o Git local deste ambiente usa outro e-mail | Resolvido: o mantenedor confirmou que é o e-mail de trabalho, adequado para os commits. |
 | 6 | CONTRIBUTING.md manda criar branch a partir de `main`; CLAUDE.md manda usar `chore/architecture-foundation` | Seguido CLAUDE.md; a branch já contém `main`. |
 | 7 | Dependabot (Gradle) × verificação de dependências | PRs do Dependabot falham até a regeneração dos checksums; é uma revisão humana intencional (ADR 0002). |
 | 8 | `connectedDebugAndroidTest` não vê USB no WSL | Documentado o caminho com `adb.exe` + `am instrument`, e a opção usbipd-win. |
 
 ## Pendências e limitações
 - Baseline de desempenho em build release (com perfil de baseline) e com mais amostras: pendente.
-- **CI ainda não executado no GitHub**: falta push, que depende de autorização.
 - Aviso do build: `libandroidx.graphics.path.so` não é removido de símbolos porque o NDK não está instalado. O efeito é só alguns KB a mais no APK.
 - Inventário SPDX/SBOM e auditoria de licenças transitivas: necessários antes de qualquer distribuição. Não foram feitos nesta sprint.
 - Namespace `br.com.capixalma` segue provisório.
