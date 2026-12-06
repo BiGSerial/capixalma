@@ -15,6 +15,15 @@ os.environ["USE_HUB_KERNELS"] = "NO"
 PREFIX = "Mensagens curtas em português do Brasil, escritas por uma pessoa durante uma conversa do dia a dia.\nMensagem: "
 INSTRUCTION = "Escreva uma mensagem curta em português do Brasil, como numa conversa do dia a dia."
 SENTENCE_END = ".!?"
+# Conectivos que não podem ficar soltos no fim de uma frase cortada ("de um copo de" → "de um copo").
+# Mesma lista de engine/prediction/.../neural/NeuralContinuations.kt.
+DANGLING = frozenset("de do da dos das em no na nos nas com para pra por pelo pela a o as os um uma ao à aos às que e ou meu minha sem".split())
+
+
+def drop_dangling(body: list[str]) -> list[str]:
+    while len(body) > 1 and body[-1].lower() in DANGLING:
+        body = body[:-1]
+    return body
 
 
 class Timed:
@@ -240,12 +249,15 @@ class HFEngine(Timed):
             lead = piece[: len(piece) - len(piece.lstrip())]
             body = piece.strip().split()
             ended = piece.rstrip()[-1:] in SENTENCE_END
+            truncated = len(body) > self.max_words or (not finished and not ended and len(body) > 1)
             if len(body) > self.max_words:
                 # Parou porque começou uma palavra além do limite: as max_words primeiras estão completas.
                 body = body[: self.max_words]
             elif not finished and not ended and len(body) > 1:
                 # Parou pelo limite de tokens: a última palavra pode estar pela metade.
                 body = body[:-1]
+            if truncated:
+                body = drop_dangling(body)
             c = (lead + " ".join(body)).rstrip(" ,;:")
             if c.strip() and c not in conts:
                 conts.append(c)

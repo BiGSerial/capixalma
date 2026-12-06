@@ -10,7 +10,7 @@ import subprocess
 import time
 import urllib.request
 
-from .engines import PREFIX, SENTENCE_END, Timed, mix
+from .engines import PREFIX, SENTENCE_END, Timed, drop_dangling, mix
 
 
 def _free_port() -> int:
@@ -74,10 +74,13 @@ class GGUFEngine(Timed):
             lead = piece[: len(piece) - len(piece.lstrip())]
             body = piece.strip().split()
             ended = piece.rstrip()[-1:] in SENTENCE_END
+            truncated = len(body) > self.max_words or (not finished and not ended and len(body) > 1)
             if len(body) > self.max_words:
                 body = body[: self.max_words]
             elif not finished and not ended and len(body) > 1:
                 body = body[:-1]
+            if truncated:
+                body = drop_dangling(body)
             c = (lead + " ".join(body)).rstrip(" ,;:")
             if c.strip() and c not in conts:
                 conts.append(c)

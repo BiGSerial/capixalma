@@ -1,6 +1,7 @@
 package br.com.capixalma.core.domain.prediction
 
 import br.com.capixalma.core.domain.TextRange
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Motor de predição. Implementações: regras + léxico + n-gramas locais
@@ -23,6 +24,32 @@ public interface PredictionEngine {
  */
 public interface ReleasablePredictionEngine : PredictionEngine {
     public fun release()
+}
+
+/**
+ * O que um motor lento (ex.: modelo local) está fazendo, para a interface mostrar um contador.
+ * Só contagens e duração; nunca texto.
+ */
+public data class EngineActivity(
+    val running: Boolean = false,
+    /** Tokens do contexto a calcular nesta chamada (o resto veio do cache) e quantos já foram. */
+    val contextTokens: Int = 0,
+    val contextDone: Int = 0,
+    /** Tokens gerados nesta chamada (todos os ramos). */
+    val generatedTokens: Int = 0,
+    /** Duração da chamada (ao vivo enquanto roda; final depois). */
+    val millis: Long = 0,
+    /** A última chamada foi interrompida (a pessoa continuou escrevendo). */
+    val interrupted: Boolean = false,
+    /** Já houve alguma chamada desde que o app abriu. */
+    val started: Boolean = false,
+) {
+    val totalTokens: Int get() = contextDone + generatedTokens
+}
+
+/** Motor que expõe a própria atividade (ver [EngineActivity]). */
+public interface ObservableEngine {
+    public val activity: StateFlow<EngineActivity>
 }
 
 /**
@@ -61,7 +88,16 @@ public data class PredictionContext(
     val capitalizeSentenceStart: Boolean = true,
     /** Usa o aprendizado pessoal local (quando habilitado pelo usuário). */
     val usePersonal: Boolean = false,
-)
+    /**
+     * Quantas posições, no começo da lista, são só de conectivos ("de", "do", "um", "com"…),
+     * escolhidos conforme a frase. 0 = sem linha de conectivos. Ids começam com [CONNECTOR_PREFIX].
+     */
+    val connectorSlots: Int = 0,
+) {
+    public companion object {
+        public const val CONNECTOR_PREFIX: String = "k:"
+    }
+}
 
 public data class Suggestion(
     /** Identificador estável: o mesmo candidato recebe o mesmo id em revisões seguidas. */

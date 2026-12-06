@@ -39,6 +39,36 @@ class RulePredictionEngineTest {
     }
 
     @Test
+    fun connectorRowFollowsTheSentence() {
+        fun row(text: String): Pair<List<String>, List<String>> {
+            val all = suggest(text, limit = 12, context = PredictionContext(connectorSlots = 4)).filterNot { it.kind.isPunctuation }
+            val (connectors, rest) = all.partition { it.id.startsWith(PredictionContext.CONNECTOR_PREFIX) }
+            return connectors.map { it.text } to rest.map { it.text }
+        }
+        val (afterNeed, restNeed) = row("Eu vou precisar ")
+        assertEquals(4, afterNeed.size)
+        assertEquals("de", afterNeed.first(), afterNeed.toString())
+        assertFalse("de" in restNeed, "conectivo não se repete fora da linha")
+        assertTrue(row("Preciso de ").first.containsAll(listOf("do", "da")), row("Preciso de ").first.toString())
+        assertTrue(row("Eu quero comer ").first.any { it in setOf("um", "uma") }, row("Eu quero comer ").first.toString())
+        // Começo da frase: artigos e possessivos, com maiúscula; a linha nunca fica vazia.
+        val start = row("").first
+        assertEquals(4, start.size)
+        assertTrue(start.all { it.first().isUpperCase() } && start.any { it in setOf("O", "A", "Um", "Uma", "Meu", "Minha") }, start.toString())
+    }
+
+    @Test
+    fun linkingWordsStayAmongTheFirstSuggestions() {
+        // A grade mostra ~6 palavras do motor lexical (a outra metade vem do modelo local).
+        assertTrue("de" in words("Eu vou precisar ", limit = 6), words("Eu vou precisar ", limit = 6).toString())
+        assertTrue(words("Eu quero comer ", limit = 6).any { it in setOf("um", "uma", "o", "a") })
+        assertTrue(words("Preciso de ", limit = 6).any { it in setOf("do", "da") })
+        // Quem já está no topo continua no topo.
+        assertEquals("de", words("Eu gosto ").first())
+        assertEquals("com", words("Eu preciso falar ").first())
+    }
+
+    @Test
     fun `constrói os exemplos da especificação sem teclado`() {
         assertEquals("Eu gostaria de beber um copo de água.", build("Eu", "gostaria de", "beber", "um", "copo de água", "."))
         assertEquals("Estou com dor na cabeça.", build("Estou", "com", "dor", "na", "cabeça", "."))

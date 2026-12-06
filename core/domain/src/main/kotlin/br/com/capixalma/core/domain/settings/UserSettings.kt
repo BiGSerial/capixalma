@@ -39,6 +39,8 @@ public data class UserSettings(
     val speakerGender: SpeakerGender = SpeakerGender.UNSPECIFIED,
     /** Aprendizado pessoal é opt-in: desligado até o usuário ligar. */
     val learningEnabled: Boolean = false,
+    /** Primeira linha da grade só com conectivos da frase ("de", "do", "um", "com"…). */
+    val connectorRow: Boolean = true,
 ) {
     public companion object {
         public val TEXT_SCALE_RANGE: ClosedFloatingPointRange<Float> = 0.8f..2.0f

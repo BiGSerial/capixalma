@@ -17,6 +17,12 @@ import br.com.capixalma.core.domain.prediction.SuggestionSource
 public object NeuralContinuations {
     private const val SENTENCE_END = ".!?"
 
+    /** Mesma lista de ml/aacbench/engines.py (DANGLING). */
+    private val DANGLING = setOf(
+        "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas", "com", "para", "pra", "por", "pelo", "pela",
+        "a", "o", "as", "os", "um", "uma", "ao", "à", "aos", "às", "que", "e", "ou", "meu", "minha", "sem",
+    )
+
     /** Ramo devolvido pelo motor: texto gerado e se terminou naturalmente (fim de frase/texto). */
     public data class Branch(val text: String, val finished: Boolean)
 
@@ -33,8 +39,11 @@ public object NeuralContinuations {
         val lead = piece.takeWhile { it == ' ' }
         var body = piece.trim().split(' ').filter { it.isNotEmpty() }
         val ended = piece.trimEnd().lastOrNull()?.let { it in SENTENCE_END } == true
+        val truncated = body.size > maxWords || (!finished && !ended && body.size > 1)
         if (body.size > maxWords) body = body.take(maxWords)
         else if (!finished && !ended && body.size > 1) body = body.dropLast(1)
+        // Frase cortada não termina em conectivo solto ("de um copo de" → "de um copo").
+        if (truncated) while (body.size > 1 && body.last().lowercase() in DANGLING) body = body.dropLast(1)
         val out = (lead + body.joinToString(" ")).trimEnd(' ', ',', ';', ':')
         return out.takeIf { it.isNotBlank() }
     }

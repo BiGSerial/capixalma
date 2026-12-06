@@ -157,8 +157,51 @@ public class RulePredictionEngine internal constructor(
 
         // Candidatos fracos demais ficam de fora: posição vazia é melhor que sugestão sem sentido.
         val useful = if (prefix.isEmpty()) scored.values.filter { it.score >= MIN_SCORE } else scored.values
-        return diversify(useful, request.limit).map { it.toSuggestion(request.revision) } +
-            punctuation(state, context, history, request, res)
+        val marks = punctuation(state, context, history, request, res)
+        val rowSize = request.context.connectorSlots.coerceIn(0, request.limit)
+        if (rowSize > 0) {
+            // Linha própria de conectivos: eles saem do resto da grade.
+            val connectors = connectorRow(scored.values, rowSize, prefix, capitalize, sentenceStart, range, res)
+            val shown = connectors.mapTo(HashSet()) { it.form.key }
+            val rest = diversify(useful.filterNot { isLinker(it.form) || it.form.key in shown }, request.limit - rowSize)
+            return connectors.map { it.toSuggestion(request.revision, PredictionContext.CONNECTOR_PREFIX) } +
+                rest.map { it.toSuggestion(request.revision) } + marks
+        }
+        val ranked = diversify(useful, request.limit).let { if (prefix.isEmpty()) promoteLinkers(it, useful) else it }
+        return ranked.take(request.limit).map { it.toSuggestion(request.revision) } + marks
+    }
+
+    private fun isLinker(form: Form): Boolean = form.pos in LINKER_POS && !form.multiword && "pron" !in form.tags
+
+    /**
+     * Conectivos para a linha fixa: primeiro os que a gramática e a estatística esperam aqui
+     * (com concordância: "uma" depois de "comer", "do"/"da" fundindo com "de"), depois os mais
+     * comuns, para a linha nunca ficar vazia. No começo da frase, artigos e possessivos.
+     */
+    private fun connectorRow(
+        candidates: Collection<Scored>,
+        size: Int,
+        prefix: String,
+        capitalize: Boolean,
+        sentenceStart: Boolean,
+        range: TextRange,
+        res: Resources,
+    ): List<Scored> {
+        val out = ArrayList<Scored>(size)
+        val seen = HashSet<String>()
+        candidates.filter { isLinker(it.form) && it.score >= CONNECTOR_MIN }
+            .sortedWith(compareByDescending<Scored> { it.score }.thenBy { it.text })
+            .forEach { if (out.size < size && seen.add(it.form.key)) out += it }
+        val defaults = if (sentenceStart) CONNECTORS_AT_START else CONNECTORS_DEFAULT
+        for (key in defaults) {
+            if (out.size >= size) break
+            if (key in seen || (prefix.isNotEmpty() && !Text.fold(key).startsWith(prefix))) continue
+            val form = res.lexicon.lookup(key).firstOrNull { isLinker(it) } ?: continue
+            seen += key
+            val text = if (capitalize) Text.capitalize(form.text) else form.text
+            out += Scored("w:${form.key}", text, form, 0.0, SuggestionSource.RULES, range)
+        }
+        return out
     }
 
     /**
@@ -186,6 +229,31 @@ public class RulePredictionEngine internal constructor(
             n <= cap
         }
         return (first + overflow).take(limit)
+    }
+
+    /**
+     * Conectivos que a gramática espera ("de", "um", "do", "com", "meu") somem atrás de
+     * substantivos e verbos com nota um pouco maior, e sem eles a pessoa não consegue montar a
+     * frase só tocando ("Eu vou precisar" → "de"). Garante até [LINKER_QUOTA] deles entre os
+     * primeiros lugares (no máximo dois da mesma classe); um conectivo já bem colocado não sai do lugar.
+     */
+    private fun promoteLinkers(list: List<Scored>, all: Collection<Scored>): List<Scored> {
+        val linkers = ArrayList<Scored>()
+        val perPos = HashMap<Pos, Int>()
+        for (candidate in all.sortedWith(compareByDescending<Scored> { it.score }.thenBy { it.text })) {
+            if (candidate.form.pos !in LINKER_POS || candidate.form.multiword || candidate.score < LINKER_MIN) continue
+            if (perPos.merge(candidate.form.pos, 1, Int::plus)!! > 2) continue
+            linkers += candidate
+            if (linkers.size == LINKER_QUOTA) break
+        }
+        if (linkers.isEmpty()) return list
+        val ids = linkers.mapTo(HashSet()) { it.id }
+        val out = list.filterNot { it.id in ids }.toMutableList()
+        linkers.forEachIndexed { i, linker ->
+            val original = list.indexOfFirst { it.id == linker.id }.takeIf { it >= 0 } ?: Int.MAX_VALUE
+            out.add(minOf(original, LINKER_POSITIONS[i], out.size), linker)
+        }
+        return out
     }
 
     private fun category(pos: Pos): Pos = if (pos == Pos.INF) Pos.VERB else pos
@@ -281,7 +349,7 @@ public class RulePredictionEngine internal constructor(
     }
 
     private class Scored(val id: String, val text: String, val form: Form, val score: Double, val source: SuggestionSource, val range: TextRange) {
-        fun toSuggestion(revision: Long) = Suggestion(id, range, text, source, score, revision, form.kind)
+        fun toSuggestion(revision: Long, idPrefix: String = "") = Suggestion(idPrefix + id, range, text, source, score, revision, form.kind)
     }
 
     /** [vocabularyLoader]: vocabulário amplo, usado só depois de carregado ([warmUpVocabulary]). */
@@ -367,6 +435,16 @@ public class RulePredictionEngine internal constructor(
         const val PERSONAL_START_BONUS = 0.3
         const val SEMANTIC_MATCH = 1.3
         const val SEMANTIC_MISMATCH = 0.65
+        /** Conectivos com lugar garantido, e em que posição da lista (a grade mostra ~6 do motor lexical). */
+        const val LINKER_QUOTA = 3
+        const val LINKER_MIN = 0.5
+        val LINKER_POSITIONS = intArrayOf(1, 2, 4)
+        val LINKER_POS = setOf(Pos.PREP, Pos.ART, Pos.CONTR, Pos.POSS, Pos.DEM)
+
+        /** Linha de conectivos: nota mínima para "esperado aqui" e os mais comuns para completar. */
+        const val CONNECTOR_MIN = 0.15
+        val CONNECTORS_DEFAULT = listOf("de", "um", "uma", "o", "a", "para", "com", "do", "da", "em", "no", "na")
+        val CONNECTORS_AT_START = listOf("o", "a", "um", "uma", "meu", "minha", "os", "as")
         val DIVERSE = setOf(Pos.VERB, Pos.INF, Pos.NOUN, Pos.ADJ)
     }
 }

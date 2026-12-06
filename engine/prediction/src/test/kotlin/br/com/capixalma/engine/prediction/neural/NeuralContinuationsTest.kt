@@ -15,6 +15,16 @@ class NeuralContinuationsTest {
     private fun request(text: String) = PredictionRequest("pt-BR", text, revision = 7, cursor = text.length, limit = 12)
 
     @Test
+    fun cutPhraseNeverEndsOnDanglingConnector() {
+        assertEquals(" de um copo", NeuralContinuations.cut(Branch(" de um copo de água.", true), 4))
+        assertEquals(" ir ao banheiro", NeuralContinuations.cut(Branch(" ir ao banheiro com voc", false), 4))
+        // Frase completa (terminou dentro do limite) fica como está.
+        assertEquals(" ir para a casa.", NeuralContinuations.cut(Branch(" ir para a casa.", true), 4))
+        // Um conectivo sozinho continua sendo uma sugestão válida.
+        assertEquals(" de", NeuralContinuations.cut(Branch(" de", true), 4))
+    }
+
+    @Test
     fun contractBlocksInventedContent() {
         assertTrue(NeuralContract.allowed("Eu estou com medo ", "Eu estou com medo de ficar sozinho."))
         assertFalse(NeuralContract.allowed("Eu estou com medo ", "Eu estou com medo e preciso de ajuda!"))
