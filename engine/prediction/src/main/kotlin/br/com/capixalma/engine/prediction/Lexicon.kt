@@ -2,7 +2,8 @@ package br.com.capixalma.engine.prediction
 
 import br.com.capixalma.core.domain.prediction.SuggestionKind
 
-internal enum class Pos { PRON, OBJ, CLITIC, NEG, QW, INTJ, CONJ, ADV, LOC, ART, POSS, DEM, NUM, PREP, CONTR, VERB, INF, NOUN, ADJ, PHRASE }
+/** [OTHER]: palavra do vocabulário amplo, sem categoria gramatical conhecida. */
+internal enum class Pos { PRON, OBJ, CLITIC, NEG, QW, INTJ, CONJ, ADV, LOC, ART, POSS, DEM, NUM, PREP, CONTR, VERB, INF, NOUN, ADJ, PHRASE, OTHER }
 
 internal enum class Gender { M, F }
 

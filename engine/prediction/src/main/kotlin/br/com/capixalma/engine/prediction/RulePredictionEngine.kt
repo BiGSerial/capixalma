@@ -29,6 +29,12 @@ public class RulePredictionEngine internal constructor(
     /** Carrega léxico e corpus (chamar fora da thread principal, de preferência na abertura). */
     public fun warmUp(): String = resources.value.lexicon.version
 
+    /**
+     * Carrega o vocabulário amplo (≈ 1 s no SM-P619). Separado de [warmUp] para as sugestões
+     * básicas ficarem prontas antes; até lá o motor funciona só com o léxico.
+     */
+    public fun warmUpVocabulary(): String? = resources.value.loadVocabulary()?.version
+
     override suspend fun suggest(request: PredictionRequest): List<Suggestion> {
         if (!request.languageTag.equals(LANGUAGE, ignoreCase = true)) return emptyList()
         val res = resources.value
@@ -98,6 +104,55 @@ public class RulePredictionEngine internal constructor(
                 continue
             }
             offer(form, natural)
+        }
+
+        // 4) Vocabulário amplo (dezenas de milhares de palavras) e grafia.
+        val vocabulary = res.vocabulary
+        fun offerWord(text: String, score: Double, id: String, replace: TextRange, source: SuggestionSource, pos: Pos = Pos.OTHER) {
+            scored[id]?.let { existing ->
+                // Já veio do léxico (com categoria e concordância): só sobe a pontuação, se for o caso.
+                if (score > existing.score) scored[id] = Scored(id, existing.text, existing.form, score, existing.source, existing.range)
+                return
+            }
+            val shown = if (capitalize) Text.capitalize(text) else text
+            val form = Form(text, pos, text, 0.5)
+            scored[id] = Scored(id, shown, form, score, source, replace)
+        }
+        if (vocabulary != null && context.prefix.isNotEmpty()) {
+            currentCoroutineContext().ensureActive()
+            val typed = context.prefix
+            val exact = vocabulary.complete(typed, VOCAB_COMPLETIONS)
+            // Sem nenhuma palavra que comece assim: o começo tem erro; completa tolerando o erro.
+            val options = exact.ifEmpty { if (vocabulary.isWord(typed)) emptyList() else vocabulary.fuzzyComplete(typed, VOCAB_COMPLETIONS) }
+            options.forEachIndexed { i, word ->
+                val mine = learner?.probability(history.first, history.second, word) ?: 0.0
+                // Digitado igual, só sem acento ("agua" → "água"): é quase certamente a palavra pretendida.
+                val accentOnly = if (Text.fold(word) == prefix) EXACT_BONUS else 0.0
+                val score = VOCAB_BASE + VOCAB_WEIGHT * vocabulary.frequency(word) + PERSONAL_WEIGHT * sqrt(mine) + accentOnly - i * 0.001
+                offerWord(word, score, "w:$word", range, if (mine > 0) SuggestionSource.PERSONAL else SuggestionSource.LEXICON)
+            }
+        }
+        // Palavra anterior inexistente ("qero "): correção em primeiro lugar, substituindo só ela.
+        val lastToken = context.tokens.lastOrNull()
+        if (vocabulary != null && context.prefix.isEmpty() && lastToken != null && lastToken.word != Text.COMMA) {
+            val original = request.text.substring(lastToken.start, lastToken.start + lastToken.word.length)
+            val name = original.first().isUpperCase() && context.tokens.size > 1
+            if (!name && original.any(Char::isLetter) && !vocabulary.isWord(original)) {
+                val tokenRange = TextRange(lastToken.start, lastToken.start + original.length)
+                vocabulary.corrections(original, MAX_CORRECTIONS).forEachIndexed { i, fixed ->
+                    val text = if (original.first().isUpperCase()) Text.capitalize(fixed) else fixed
+                    scored["c:$fixed"] = Scored("c:$fixed", text, Form(fixed, Pos.OTHER, fixed, 1.0), CORRECTION_SCORE - i * 0.01, SuggestionSource.LEXICON, tokenRange)
+                }
+            }
+        }
+        // 5) O que a pessoa costuma dizer aqui (aprendizado opt-in), inclusive palavras fora do léxico.
+        if (learner != null && context.prefix.isEmpty()) {
+            learner.continuations(history.first, history.second, PERSONAL_CONTINUATIONS).forEach { (words, p) ->
+                if (vocabulary != null && words.any { !vocabulary.isWord(it) }) return@forEach
+                val text = words.joinToString(" ")
+                val score = PERSONAL_WEIGHT * sqrt(p) + if (sentenceStart) PERSONAL_START_BONUS else 0.0
+                offerWord(text, score, "w:$text", range, SuggestionSource.PERSONAL, if (words.size > 1) Pos.PHRASE else Pos.OTHER)
+            }
         }
 
         // Candidatos fracos demais ficam de fora: posição vazia é melhor que sugestão sem sentido.
@@ -229,7 +284,12 @@ public class RulePredictionEngine internal constructor(
         fun toSuggestion(revision: Long) = Suggestion(id, range, text, source, score, revision, form.kind)
     }
 
-    internal class Resources(val lexicon: Lexicon, val ngrams: NgramModel) {
+    /** [vocabularyLoader]: vocabulário amplo, usado só depois de carregado ([warmUpVocabulary]). */
+    internal class Resources(val lexicon: Lexicon, val ngrams: NgramModel, private val vocabularyLoader: Lazy<Vocabulary>? = null) {
+        val vocabulary: Vocabulary? get() = vocabularyLoader?.takeIf { it.isInitialized() }?.value
+
+        fun loadVocabulary(): Vocabulary? = vocabularyLoader?.value
+
         val grammar = Grammar(lexicon)
         private val slots: Map<Form, List<Slot>> = lexicon.forms.associateWith(::slotsFor)
         val index: Map<Slot, List<Form>> = EnumMap<Slot, List<Form>>(Slot::class.java).apply {
@@ -276,13 +336,13 @@ public class RulePredictionEngine internal constructor(
                 Pos.INF -> result += Slot.INF
                 Pos.NOUN -> result += Slot.NOUN
                 Pos.ADJ -> result += Slot.ADJ
-                Pos.PHRASE -> Unit
+                Pos.PHRASE, Pos.OTHER -> Unit
             }
             return result
         }
 
         companion object {
-            fun load(): Resources = Resources(Lexicon.loadDefault(), NgramModel.loadDefault())
+            fun load(): Resources = Resources(Lexicon.loadDefault(), NgramModel.loadDefault(), lazy { Vocabulary.default })
         }
     }
 
@@ -297,6 +357,14 @@ public class RulePredictionEngine internal constructor(
         const val CATEGORY_SHARE = 0.6
         const val UNSEEN_CONTINUATION = 0.1
         const val MIN_SCORE = 0.2
+        const val VOCAB_COMPLETIONS = 8
+        const val VOCAB_BASE = 0.05
+        const val VOCAB_WEIGHT = 0.25
+        const val MAX_CORRECTIONS = 2
+        const val CORRECTION_SCORE = 5.0
+        const val EXACT_BONUS = 1.0
+        const val PERSONAL_CONTINUATIONS = 4
+        const val PERSONAL_START_BONUS = 0.3
         const val SEMANTIC_MATCH = 1.3
         const val SEMANTIC_MISMATCH = 0.65
         val DIVERSE = setOf(Pos.VERB, Pos.INF, Pos.NOUN, Pos.ADJ)

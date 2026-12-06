@@ -38,6 +38,21 @@ class PersonalModelTest {
             .filterNot { it.kind.isPunctuation }.indexOfFirst { it.text == word }
 
     @Test
+    fun `não aprende palavras com erro e oferece os inícios de frase da pessoa`() = runTest {
+        val checked = PersonalModel(repo, clock = { now }, isWord = { Vocabulary.default.isWord(it) }).apply { enabled = true }
+        val rules = RulePredictionEngine(lazy { RulePredictionEngine.Resources.load() }, checked).also { it.warmUpVocabulary() }
+        checked.learn("Eu qero pipoca.")
+        assertTrue(repo.stored.keys.none { it.next == "qero" || "qero" in it.context }, "erro de digitação não é aprendido")
+        repeat(3) { checked.learn("Bom dia, Flamengo ganhou ontem.") }
+        repeat(2) { checked.learn("Cadê o controle da televisão?") }
+        val start = rules.suggest(PredictionRequest("pt-BR", "", 1, 0, 12, PredictionContext(usePersonal = true)))
+        assertTrue(start.take(4).any { it.text == "Bom dia" }, start.map { it.text }.toString())
+        assertTrue(start.any { it.text.startsWith("Cadê o controle") }, start.map { it.text }.toString())
+        val next = rules.suggest(PredictionRequest("pt-BR", "Bom dia, ", 1, 9, 12, PredictionContext(usePersonal = true)))
+        assertTrue(next.any { it.text.startsWith("flamengo", ignoreCase = true) }, "palavra fora do léxico aprendida: ${next.map { it.text }}")
+    }
+
+    @Test
     fun `desligado não aprende nem grava`() = runTest {
         model.enabled = false
         model.learn("Eu quero pipoca.")

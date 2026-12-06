@@ -238,6 +238,7 @@ internal class Grammar(private val lexicon: Lexicon) {
             }
             Pos.PHRASE -> put(w, Slot.START, 1.0)
             Pos.NEG, Pos.CLITIC -> put(w, Slot.VERB, 1.0)
+            Pos.OTHER -> Unit // só existe em sugestões do vocabulário amplo, nunca no léxico
         }
         return null
     }

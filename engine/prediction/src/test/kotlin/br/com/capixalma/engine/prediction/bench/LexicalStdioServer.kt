@@ -15,7 +15,7 @@ import kotlinx.coroutines.runBlocking
  * Sem aprendizado pessoal; determinístico.
  */
 fun main() {
-    val engine = RulePredictionEngine().also { it.warmUp() }
+    val engine = RulePredictionEngine().also { it.warmUp(); it.warmUpVocabulary() }
     var revision = 1L
     val out = System.out.bufferedWriter()
     System.`in`.bufferedReader().lineSequence().forEach { line ->
