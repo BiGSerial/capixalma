@@ -6,6 +6,8 @@ import br.com.capixalma.attention.AttentionSignal
 import br.com.capixalma.attention.ToneAttentionSignal
 import br.com.capixalma.communication.CommunicationViewModel
 import br.com.capixalma.core.data.DataContainer
+import br.com.capixalma.core.domain.prediction.LanguageLearner
+import br.com.capixalma.core.domain.prediction.ReleasablePredictionEngine
 import br.com.capixalma.core.domain.settings.Synthesizer
 import br.com.capixalma.core.domain.settings.UserSettings
 import br.com.capixalma.core.domain.speech.SpeechRequestIssuer
@@ -18,10 +20,13 @@ import br.com.capixalma.engine.piper.createAudioSink
 import br.com.capixalma.engine.prediction.CompositePredictionEngine
 import br.com.capixalma.engine.prediction.PersonalModel
 import br.com.capixalma.engine.prediction.RulePredictionEngine
+import br.com.capixalma.engine.prediction.Vocabulary
 import br.com.capixalma.engine.speech.TtsSpeechEngine
 import br.com.capixalma.engine.speech.createAndroidSpeechEngine
 import br.com.capixalma.speech.SpeechRouter
 import br.com.capixalma.speech.VoiceLibrary
+import br.com.capixalma.usage.FileUsageRecorder
+import br.com.capixalma.usage.UsageRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,10 +55,33 @@ class AppContainer(context: Context) {
     @Volatile private var latestSettings = UserSettings()
 
     /** Aprendizado pessoal (opt-in): ligado/desligado conforme a preferência do usuário. */
-    val personal = PersonalModel(data.learning)
+    /** Aprende só palavras que existem: erro de digitação não vira sugestão. */
+    val personal = PersonalModel(data.learning, isWord = { Vocabulary.default.isWord(it) })
     private val rules = RulePredictionEngine(personal)
 
     private val predictionWarm = MutableStateFlow(false)
+
+    /**
+     * Frases por modelo local (protótipo experimental): só existe em builds com o módulo
+     * `:engine:llm` e com o modelo copiado para o aparelho. Carregado por reflexão para que o
+     * app normal não dependa dele. Sem modelo, o app funciona exatamente como antes.
+     */
+    private val neural: ReleasablePredictionEngine? = runCatching {
+        Class.forName("br.com.capixalma.engine.llm.LlmPrediction")
+            .getMethod("create", Context::class.java)
+            .invoke(null, context) as ReleasablePredictionEngine?
+    }.getOrNull().also { Log.i("CapixalmaPerf", "neural_prediction_available=${it != null}") }
+
+    /**
+     * Aprendizado opt-in: o modelo local também aprende com as mensagens faladas (contexto da
+     * conversa) e "Esquecer" apaga os dois. Sem o protótipo, só o modelo pessoal lexical.
+     */
+    private val learner: LanguageLearner = (neural as? LanguageLearner)?.let { FanOutLearner(listOf(personal, it)) } ?: personal
+
+    /** Registro de uso local (só contagens) para avaliar o protótipo; não existe sem ele. */
+    private val usage: UsageRecorder? = neural?.let { _ ->
+        context.getExternalFilesDir("llm")?.let { FileUsageRecorder(it) }
+    }
 
     /** Predição offline com contingência estática se o motor falhar ou demorar (ADR 0008). */
     val prediction = CompositePredictionEngine(
@@ -94,9 +122,13 @@ class AppContainer(context: Context) {
             val started = System.nanoTime()
             runCatching { rules.warmUp() }.onFailure { Log.w("CapixalmaPerf", "prediction_warmup_failed=${it.javaClass.simpleName}") }
             logMetric("prediction_warmup", (System.nanoTime() - started) / 1_000_000)
-            runCatching { personal.load() }
             // Sugestões calculadas pela contingência durante a carga são refeitas pelo motor completo.
             predictionWarm.value = true
+            // Vocabulário amplo (completar, corrigir) e depois o histórico pessoal, que é filtrado por ele.
+            val vocabularyStarted = System.nanoTime()
+            runCatching { rules.warmUpVocabulary() }.onFailure { Log.w("CapixalmaPerf", "vocabulary_warmup_failed=${it.javaClass.simpleName}") }
+            logMetric("vocabulary_warmup", (System.nanoTime() - vocabularyStarted) / 1_000_000)
+            runCatching { personal.load() }
         }
     }
 
@@ -116,6 +148,7 @@ class AppContainer(context: Context) {
     /** Sob pressão de memória em segundo plano, libera o modelo; recarrega ao voltar a falar. */
     fun onBackgroundMemoryPressure() {
         if (piper.isReady) piper.release()
+        neural?.release()
     }
 
     fun newCommunicationViewModel(): CommunicationViewModel = CommunicationViewModel(
@@ -128,9 +161,18 @@ class AppContainer(context: Context) {
         appScope = appScope,
         metrics = ::logMetric,
         prediction = prediction,
-        learner = personal,
+        learner = learner,
         predictionReady = predictionWarm.asStateFlow(),
+        neural = neural,
+        usage = usage,
     )
+
+    /** Repassa o aprendizado a várias fontes (léxico pessoal e memória do modelo local). */
+    private class FanOutLearner(private val targets: List<LanguageLearner>) : LanguageLearner {
+        override suspend fun learn(text: String) = targets.forEach { it.learn(text) }
+        override suspend fun forget() = targets.forEach { it.forget() }
+        override suspend fun size(): Int = targets.sumOf { it.size() }
+    }
 
     companion object {
         /** Somente nomes e durações; nunca texto do usuário. */
