@@ -3,8 +3,12 @@ Reduz o vocabulário do Qwen3 (151.936 tokens) aos tokens usados em pt-BR, para 
 menos memória (embedding) e menos cálculo por token gerado (projeção de saída).
 
 Mantém:
+- todos os tokens usados pelas formas do dicionário pt-BR expandido (expand_hunspell.py), em
+  minúscula, com inicial maiúscula e no início do texto: toda palavra do dicionário é tokenizada
+  de forma idêntica ao original;
 - tokens com frequência >= --min-count nos corpora sintéticos (build_pt_corpus.py) e nas divisões
-  train/validation (a divisão de teste fica de fora, para medir a cobertura);
+  train/validation (a divisão de teste fica de fora, para medir a cobertura), desde que escritos
+  só com caracteres do português: outras escritas e idiomas são descartados;
 - os 256 tokens de byte (qualquer texto continua tokenizável);
 - o fechamento das fusões BPE: se um token fica, as partes que o formam também ficam.
   Com isso, todo texto cuja tokenização original usa só tokens mantidos é tokenizado de forma
@@ -43,6 +47,14 @@ def byte_alphabet() -> list[str]:
     return [chr(c) for c in cs]
 
 
+PT_CHARS = set("abcdefghijklmnopqrstuvwxyzáàâãéêíóôõúüç" "ABCDEFGHIJKLMNOPQRSTUVWXYZÁÀÂÃÉÊÍÓÔÕÚÜÇ" "0123456789"
+               " \t\n.,;:!?¡¿'\"()[]{}-–—…/\\@#$%&*+=<>_|~^`ºª°§€£“”‘’«»")
+
+
+def portuguese_script(text: str) -> bool:
+    return bool(text) and all(ch in PT_CHARS for ch in text)
+
+
 def texts(examples) -> list[str]:
     out = []
     for e in examples:
@@ -55,8 +67,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=str(ROOT / "runs/lora-merged"))
     ap.add_argument("--out", default=str(ROOT / "runs/lora-trimmed"))
-    ap.add_argument("--corpus", nargs="+", default=[str(ROOT / "runs/vocab/corpus.txt"), str(ROOT / "runs/vocab/corpus-base.txt")])
-    ap.add_argument("--min-count", type=int, default=1)
+    ap.add_argument("--corpus", nargs="+", default=[str(ROOT / f"runs/vocab/{n}.txt") for n in
+                                                     ("corpus", "corpus-base", "corpus-contexts", "corpus-topics")])
+    ap.add_argument("--min-count", type=int, default=3)
+    ap.add_argument("--dict-counts", default=str(ROOT / "runs/vocab/dict-token-counts.json"),
+                    help="contagens de tokens das formas do dicionário ('' para não usar)")
+    ap.add_argument("--holdout", default=str(ROOT / "benchmarks/vocab-holdout.v1.txt"))
     args = ap.parse_args()
 
     from transformers import AutoTokenizer
@@ -79,7 +95,15 @@ def main():
     for ids in tok(lines, add_special_tokens=False)["input_ids"]:
         counts.update(ids)
 
-    keep = {i for i, c in counts.items() if c >= args.min_count and i in id2tok}
+    def decoded(i):
+        return tok.decode([i])
+    keep = {i for i, c in counts.items() if c >= args.min_count and i in id2tok and portuguese_script(decoded(i))}
+    from_corpus = len(keep)
+    from_dict = 0
+    if args.dict_counts:
+        dict_ids = {int(i) for i in json.loads(Path(args.dict_counts).read_text())}
+        from_dict = len(dict_ids)
+        keep |= {i for i in dict_ids if i in id2tok}
     keep |= {vocab[ch] for ch in byte_alphabet() if ch in vocab}
     parts = {a + b: (a, b) for a, b in merges}
     stack = [id2tok[i] for i in keep]
@@ -102,6 +126,11 @@ def main():
         return 1 - miss / total, total
     cov_test = coverage([e for e in seed if e.split == "test"])
     cov_adv = coverage(adv)
+    holdout = [l.strip() for l in open(args.holdout, encoding="utf-8") if l.strip() and not l.startswith("#")]
+    h_total = h_miss = 0
+    for ids in tok([PREFIX + h for h in holdout], add_special_tokens=False)["input_ids"]:
+        h_total += len(ids)
+        h_miss += sum(i not in new_id for i in ids)
 
     # Tokenizador reduzido.
     tj["model"]["vocab"] = {id2tok[o]: new_id[o] for o in sorted(keep)}
@@ -148,7 +177,7 @@ def main():
     # Verificação: tokenização idêntica (após remapear) em todo texto coberto.
     small = AutoTokenizer.from_pretrained(out, local_files_only=True)
     checked = same = 0
-    for t in texts(seed) + texts(adv) + lines[:5000]:
+    for t in texts(seed) + texts(adv) + [PREFIX + h for h in holdout] + lines[:5000]:
         a = tok(t, add_special_tokens=False)["input_ids"]
         if all(i in new_id for i in a):
             checked += 1
@@ -156,10 +185,13 @@ def main():
     report = {
         "vocab_original": len(vocab) + len(specials),
         "vocab_reduzido": len(old_ids),
-        "min_count": args.min_count,
+        "min_count_corpus": args.min_count,
+        "tokens_do_corpus": from_corpus,
+        "tokens_do_dicionario": from_dict,
         "corpus_linhas": len(lines),
         "cobertura_tokens_teste": round(cov_test[0], 4),
         "cobertura_tokens_adversariais": round(cov_adv[0], 4),
+        "cobertura_tokens_holdout_amigos_familia_trabalho": round(1 - h_miss / h_total, 4),
         "tokenizacao_identica": f"{same}/{checked}",
     }
     (out / "trim_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
