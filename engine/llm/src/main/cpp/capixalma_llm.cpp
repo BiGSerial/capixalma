@@ -1,15 +1,18 @@
 // Ponte JNI do motor experimental de frases (Capixalma). Mesma lógica de ml/device/probe:
 // o prompt (prefixo + contexto aprendido + rascunho) vem pronto do Kotlin;
-// cache de prefixo entre chamadas, B ramos com os primeiros tokens mais prováveis, extensão
-// gulosa em lote, cancelamento cooperativo. Nunca registra texto.
+// cache de prefixo entre chamadas, B ramos com os primeiros tokens mais prováveis (com reserva
+// para conectivos, branch_first.h), extensão gulosa em lote, cancelamento cooperativo e
+// progresso em contagens para a tela. Nunca registra texto.
 #include <jni.h>
 
 #include <algorithm>
 #include <atomic>
+#include <cstdint>
 #include <cstring>
 #include <string>
 #include <vector>
 
+#include "branch_first.h"
 #include "llama.h"
 
 namespace {
@@ -22,9 +25,22 @@ struct Engine {
     llama_batch batch{};
     int n_vocab = 0, n_ctx = 0, branches = 6;
     std::vector<llama_token> cached;
-    std::vector<char> bad_first;
+    std::vector<char> bad_first, linker;
     std::atomic<bool> abort{false};
+    // Progresso da chamada atual, lido por outra thread (contador na tela): só contagens.
+    std::atomic<int64_t> progress{0};
 };
+
+// Ramos reservados a conectivos plausíveis e margem de logit (medido em ml/device/probe:
+// 2 ramos, margem 4; margem 6 já trazia continuações sem sentido).
+constexpr int LINKER_BRANCHES = 2;
+constexpr float LINKER_MARGIN = 4.0f;
+
+// running(1) | tokens do contexto a calcular (16) | já calculados (16) | gerados (16)
+void set_progress(Engine * e, bool running, int prompt_total, int prompt_done, int generated) {
+    auto clamp = [](int v) { return (int64_t) std::min(std::max(v, 0), 0xFFFF); };
+    e->progress.store(((int64_t) running << 48) | (clamp(prompt_total) << 32) | (clamp(prompt_done) << 16) | clamp(generated));
+}
 
 std::string piece(const llama_vocab * v, llama_token t) {
     char buf[256];
@@ -84,12 +100,18 @@ Java_br_com_capixalma_engine_llm_NativeLlm_create(JNIEnv * env, jclass, jstring 
         std::string p = piece(e->vocab, t);
         if (p.find_first_not_of(" \t") == std::string::npos || p.find('\n') != std::string::npos) e->bad_first[t] = 1;
     }
+    e->linker = capixalma::linker_tokens(e->vocab);
     return reinterpret_cast<jlong>(e);
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_br_com_capixalma_engine_llm_NativeLlm_abort(JNIEnv *, jclass, jlong h) {
     if (h) reinterpret_cast<Engine *>(h)->abort.store(true);
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_br_com_capixalma_engine_llm_NativeLlm_progress(JNIEnv *, jclass, jlong h) {
+    return h ? (jlong) reinterpret_cast<Engine *>(h)->progress.load() : 0;
 }
 
 // Devolve bytes UTF-8: uma linha "S\t<novos>\t<prompt>\t<gerados>" (contagens, sem texto) e
@@ -119,6 +141,8 @@ Java_br_com_capixalma_engine_llm_NativeLlm_suggest(JNIEnv * env, jclass, jlong h
     if (keep == prompt.size()) keep--;
     llama_memory_seq_rm(e->kv, 0, (llama_pos) keep, -1);
     e->cached.assign(prompt.begin(), prompt.begin() + keep);
+    const int fresh = (int) (prompt.size() - keep);
+    set_progress(e, true, fresh, 0, 0);
     for (size_t start = keep; start < prompt.size(); start += 64) {
         size_t end = std::min(prompt.size(), start + 64);
         e->batch.n_tokens = 0;
@@ -133,21 +157,17 @@ Java_br_com_capixalma_engine_llm_NativeLlm_suggest(JNIEnv * env, jclass, jlong h
         if (llama_decode(e->ctx, e->batch) != 0) {
             // Cancelado no meio do prompt: mantém o que já foi processado em blocos completos.
             llama_memory_seq_rm(e->kv, 0, (llama_pos) e->cached.size(), -1);
+            set_progress(e, false, fresh, (int) (start - keep), 0);
             return nullptr;
         }
         e->cached.assign(prompt.begin(), prompt.begin() + end);
+        set_progress(e, true, fresh, (int) (end - keep), 0);
     }
     const llama_pos n_past = (llama_pos) prompt.size();
-    const int fresh = (int) (prompt.size() - keep);
     int generated = 0;
 
     const float * logits = llama_get_logits_ith(e->ctx, -1);
-    std::vector<int> idx(e->n_vocab);
-    for (int t = 0; t < e->n_vocab; t++) idx[t] = t;
-    const int scan = std::min(e->n_vocab, B * 4);
-    std::partial_sort(idx.begin(), idx.begin() + scan, idx.end(), [&](int a, int b) { return logits[a] > logits[b]; });
-    std::vector<llama_token> first;
-    for (int i = 0; i < scan && (int) first.size() < B; i++) if (!e->bad_first[idx[i]]) first.push_back(idx[i]);
+    std::vector<llama_token> first = capixalma::pick_first(logits, e->n_vocab, B, e->bad_first, e->linker, LINKER_BRANCHES, LINKER_MARGIN);
     const int nb = (int) first.size();
     for (int b = 1; b < nb; b++) llama_memory_seq_cp(e->kv, 0, b, -1, -1);
 
@@ -181,6 +201,7 @@ Java_br_com_capixalma_engine_llm_NativeLlm_suggest(JNIEnv * env, jclass, jlong h
         if (e->batch.n_tokens == 0) break;
         generated += e->batch.n_tokens;
         if (llama_decode(e->ctx, e->batch) != 0) { failed = true; break; }
+        set_progress(e, true, fresh, fresh, generated);
         for (int b = 0; b < nb; b++) {
             if (rows[b] < 0) continue;
             const float * lg = llama_get_logits_ith(e->ctx, rows[b]);
@@ -190,6 +211,7 @@ Java_br_com_capixalma_engine_llm_NativeLlm_suggest(JNIEnv * env, jclass, jlong h
     // Remove os ramos; o prefixo fica na sequência 0 para a próxima chamada.
     llama_memory_seq_rm(e->kv, -1, n_past, -1);
     for (int b = 1; b < nb; b++) llama_memory_seq_rm(e->kv, b, -1, -1);
+    set_progress(e, false, fresh, fresh, generated);
     if (failed) return nullptr;  // ramos já removidos; o prefixo continua válido
 
     std::string joined = "S\t" + std::to_string(fresh) + "\t" + std::to_string(prompt.size()) + "\t" + std::to_string(generated) + "\n";

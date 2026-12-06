@@ -4,7 +4,9 @@ import android.content.Context
 import android.os.Build
 import android.os.Process
 import android.util.Log
+import br.com.capixalma.core.domain.prediction.EngineActivity
 import br.com.capixalma.core.domain.prediction.LanguageLearner
+import br.com.capixalma.core.domain.prediction.ObservableEngine
 import br.com.capixalma.core.domain.prediction.PredictionRequest
 import br.com.capixalma.core.domain.prediction.ReleasablePredictionEngine
 import br.com.capixalma.core.domain.prediction.Suggestion
@@ -12,9 +14,13 @@ import br.com.capixalma.engine.prediction.neural.ConversationMemory
 import br.com.capixalma.engine.prediction.Vocabulary
 import br.com.capixalma.engine.prediction.neural.NeuralContinuations
 import br.com.capixalma.engine.prediction.neural.SpellingRepair
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 /**
@@ -27,7 +33,8 @@ import kotlin.coroutines.resume
  * - aprende (só com o aprendizado pessoal ligado) com as mensagens que a pessoa FALOU: elas
  *   entram como contexto do modelo ([ConversationMemory]), guardadas em arquivo privado do app;
  *   "Esquecer" apaga tudo;
- * - nunca registra texto em log: só durações e contagens.
+ * - nunca registra texto em log: só durações e contagens;
+ * - expõe o progresso de cada cálculo ([activity]: tokens do contexto e gerados), para a tela.
  */
 public class LlmPrediction private constructor(
     private val modelFile: File,
@@ -36,7 +43,7 @@ public class LlmPrediction private constructor(
     private val threads: Int,
     /** Mensagens faladas (aprendizado opt-in); arquivo privado, fora de backup. */
     private val memoryFile: File,
-) : ReleasablePredictionEngine, LanguageLearner {
+) : ReleasablePredictionEngine, LanguageLearner, ObservableEngine {
     private val memory = ConversationMemory()
     private val memoryLock = Any()
 
@@ -48,6 +55,49 @@ public class LlmPrediction private constructor(
     }
 
     private fun executor() = executorInstance
+
+    private val _activity = MutableStateFlow(EngineActivity())
+    override val activity: StateFlow<EngineActivity> = _activity.asStateFlow()
+
+    /** Lê o progresso nativo enquanto um cálculo roda (só contagens). */
+    private val ticker = Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread(runnable, "capixalma-llm-progress").apply { isDaemon = true }
+    }
+    private val progressLock = Any()
+
+    /**
+     * Roda uma chamada nativa publicando o progresso a cada [PROGRESS_MS]. O handle só é liberado
+     * nesta mesma thread, depois daqui; o lock garante que nenhuma leitura fica para trás.
+     */
+    private fun tracked(call: (Long) -> ByteArray?): ByteArray? {
+        val h = handle
+        if (h == 0L) return null
+        val started = System.nanoTime()
+        var live = true
+        val task = ticker.scheduleWithFixedDelay({
+            synchronized(progressLock) { if (live) publish(NativeLlm.progress(h), started, interrupted = false) }
+        }, 0, PROGRESS_MS, TimeUnit.MILLISECONDS)
+        val result = try {
+            call(h)
+        } finally {
+            synchronized(progressLock) { live = false }
+            task.cancel(false)
+        }
+        publish(NativeLlm.progress(h) and RUNNING_BIT.inv(), started, interrupted = result == null)
+        return result
+    }
+
+    private fun publish(packed: Long, started: Long, interrupted: Boolean) {
+        _activity.value = EngineActivity(
+            running = packed and RUNNING_BIT != 0L,
+            contextTokens = ((packed ushr 32) and 0xFFFF).toInt(),
+            contextDone = ((packed ushr 16) and 0xFFFF).toInt(),
+            generatedTokens = (packed and 0xFFFF).toInt(),
+            millis = (System.nanoTime() - started) / 1_000_000,
+            interrupted = interrupted,
+            started = true,
+        )
+    }
 
     init {
         // Depois do executor: a ordem de inicialização em Kotlin segue a declaração.
@@ -67,7 +117,7 @@ public class LlmPrediction private constructor(
         val started = System.nanoTime()
         runCatching {
             if (handle == 0L) load()
-            if (handle != 0L) NativeLlm.suggest(handle, prompt.toByteArray(Charsets.UTF_8), 1, 1)
+            tracked { h -> NativeLlm.suggest(h, prompt.toByteArray(Charsets.UTF_8), 1, 1) }
         }
         Log.i("CapixalmaPerf", "llm_prewarm=${(System.nanoTime() - started) / 1_000_000}ms")
     }
@@ -92,7 +142,7 @@ public class LlmPrediction private constructor(
                 val started = System.nanoTime()
                 val result: ByteArray = runCatching {
                     if (handle == 0L) load()
-                    if (handle == 0L) null else NativeLlm.suggest(handle, prompt.toByteArray(Charsets.UTF_8), MAX_TOKENS, MAX_WORDS)
+                    tracked { h -> NativeLlm.suggest(h, prompt.toByteArray(Charsets.UTF_8), MAX_TOKENS, MAX_WORDS) }
                 }.getOrNull() ?: EMPTY
                 logStats(result, (System.nanoTime() - started) / 1_000_000)
                 if (cont.isActive) cont.resume(result)
@@ -193,6 +243,8 @@ public class LlmPrediction private constructor(
         private const val BRANCHES = 6
         private const val MAX_TOKENS = 8
         private const val MAX_WORDS = 4
+        private const val PROGRESS_MS = 100L
+        private const val RUNNING_BIT = 1L shl 48
 
         /** Modelo instalado (armazenamento interno, fora de backup). */
         public fun modelFile(context: Context): File = File(context.noBackupFilesDir, "llm/model.gguf")

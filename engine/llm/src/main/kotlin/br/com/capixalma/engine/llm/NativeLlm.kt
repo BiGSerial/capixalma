@@ -10,5 +10,11 @@ internal object NativeLlm {
     /** Pode ser chamado de qualquer thread: interrompe o cálculo em andamento. */
     @JvmStatic external fun abort(handle: Long)
 
+    /**
+     * Progresso da chamada em andamento (qualquer thread): bit 48 = rodando; bits 32–47 = tokens
+     * do contexto a calcular; 16–31 = já calculados; 0–15 = tokens gerados. Só contagens.
+     */
+    @JvmStatic external fun progress(handle: Long): Long
+
     @JvmStatic external fun release(handle: Long)
 }

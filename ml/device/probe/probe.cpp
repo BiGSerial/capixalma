@@ -9,6 +9,7 @@
 // Imprime latência por chamada e memória (RssAnon/RssFile/VmHWM) por etapa.
 #include "ggml-backend.h"
 #include "llama.h"
+#include "branch_first.h"
 
 #include <algorithm>
 #include <chrono>
@@ -73,7 +74,7 @@ int main(int argc, char ** argv) {
     const char * drafts_path = arg_str(argc, argv, "-f", nullptr);
     if (!model_path || !drafts_path) {
         fprintf(stderr, "uso: llm-probe -m model.gguf -f rascunhos.txt [--mmap 1] [--repack 0|1|2] [--kvq8 1] [--fa 1]\n"
-                        "       [-t 4] [-B 6] [-N 8] [-W 4] [-c 256] [--prefix-cache 1] [--quiet 0]\n");
+                        "       [-t 4] [-B 6] [-N 8] [-W 4] [-c 256] [--prefix-cache 1] [--quiet 0] [--linkers 0] [--linker-margin 4]\n");
         return 2;
     }
     const int use_mmap = arg_int(argc, argv, "--mmap", 1), repack = arg_int(argc, argv, "--repack", 0);
@@ -81,6 +82,8 @@ int main(int argc, char ** argv) {
     const int threads = arg_int(argc, argv, "-t", 4), B = arg_int(argc, argv, "-B", 6);
     const int N = arg_int(argc, argv, "-N", 8), W = arg_int(argc, argv, "-W", 4), n_ctx = arg_int(argc, argv, "-c", 256);
     const int prefix_cache = arg_int(argc, argv, "--prefix-cache", 1), quiet = arg_int(argc, argv, "--quiet", 0);
+    // Ramos reservados a conectivos e margem de logit (ver engine/llm/src/main/cpp/branch_first.h).
+    const int linkers = arg_int(argc, argv, "--linkers", 0), linker_margin = arg_int(argc, argv, "--linker-margin", 4);
 
     std::vector<std::string> drafts;
     {
@@ -132,6 +135,8 @@ int main(int argc, char ** argv) {
         if (blank || p.find('\n') != std::string::npos) bad_first[t] = 1;
     }
 
+    const std::vector<char> linker = capixalma::linker_tokens(vocab);
+
     llama_batch batch = llama_batch_init(64, 0, B);
     std::vector<llama_token> cached;  // conteúdo atual da sequência 0
     std::vector<double> lat;
@@ -169,12 +174,7 @@ int main(int argc, char ** argv) {
 
         // 3. Primeiros tokens dos ramos.
         const float * logits = llama_get_logits_ith(ctx, -1);
-        std::vector<int> idx(n_vocab);
-        for (int t = 0; t < n_vocab; t++) idx[t] = t;
-        const int scan = std::min(n_vocab, B * 4);
-        std::partial_sort(idx.begin(), idx.begin() + scan, idx.end(), [&](int a, int b) { return logits[a] > logits[b]; });
-        std::vector<llama_token> first;
-        for (int i = 0; i < scan && (int) first.size() < B; i++) if (!bad_first[idx[i]]) first.push_back(idx[i]);
+        std::vector<llama_token> first = capixalma::pick_first(logits, n_vocab, B, bad_first, linker, linkers, (float) linker_margin);
         const int nb = (int) first.size();
         for (int b = 1; b < nb; b++) llama_memory_seq_cp(kv, 0, b, -1, -1);
 
