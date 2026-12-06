@@ -1,0 +1,71 @@
+# Frases sintéticas escritas para o projeto (sem dados pessoais), usadas SÓ para medir a cobertura
+# do vocabulário reduzido. Nunca entram na seleção de tokens. Contextos: amigos, família, trabalho.
+# amigos
+E aí, beleza? Bora tomar um açaí depois da aula?
+Cara, você viu o jogo ontem? Que golaço no segundo tempo!
+Tô morrendo de saudade, vamos marcar alguma coisa no fim de semana.
+Me manda aquela foto do churrasco pelo zap.
+Kkkk não acredito que você caiu nessa.
+Valeu pela força, você é demais.
+Partiu praia sábado? Eu levo o guarda-sol.
+Já assistiu à nova temporada daquela série? Sem spoiler, por favor.
+Fiquei chateado com o que rolou, mas já passou.
+Que tal uma pizza hoje à noite? Eu pago o refrigerante.
+Tô sem grana esse mês, fica pra próxima.
+Feliz aniversário! Muita saúde e felicidade pra você.
+Me espera na esquina da padaria, tô chegando.
+Você vai no show do sábado? Os ingressos estão quase esgotados.
+Saudade das nossas conversas na varanda.
+# família
+Mãe, já almocei, pode ficar tranquila.
+Pai, você pode me buscar às cinco?
+Vó, a sua feijoada é a melhor do mundo.
+Estou com saudade do vovô, vamos visitá-lo no domingo?
+Alguém viu o carregador do meu celular?
+Hoje eu quero ficar em casa e descansar.
+Pode abaixar o volume da televisão, por favor?
+Estou com frio, me passa o cobertor.
+Vamos jogar dominó depois do jantar?
+Minha irmã chega de viagem amanhã cedo.
+Não esquece de comprar pão e leite na volta.
+Quero tomar banho agora, pode me ajudar?
+Obrigado por cuidar de mim todos os dias.
+Eu te amo muito, mãe.
+O café está quentinho, quer um pouco?
+Hoje é dia de faxina, cada um arruma o seu quarto.
+Preciso tomar o remédio das oito.
+Meu tio vai fazer um churrasco no quintal.
+Desliga a luz do corredor, por favor.
+A gente pode pedir comida japonesa hoje?
+# trabalho
+Bom dia, pessoal! Podemos começar a reunião?
+Vou enviar o relatório até o fim do expediente.
+Desculpe o atraso, o trânsito estava complicado.
+Você pode revisar essa planilha antes de enviar ao cliente?
+Preciso de mais um dia para terminar o projeto.
+A reunião foi remarcada para quinta-feira às dez horas.
+Concordo com a proposta, mas precisamos ajustar o orçamento.
+Obrigado pelo retorno, vou fazer as correções.
+Estou com dificuldade para acessar o sistema.
+Podemos conversar sobre as minhas tarefas desta semana?
+Vou tirar férias no mês que vem.
+O chefe pediu para atualizar o cronograma.
+Parabéns pela promoção, você merece!
+Alguém quer café? Vou passar na copa.
+Hoje vou trabalhar de casa.
+Preciso sair mais cedo para uma consulta médica.
+Ótima apresentação, os dados ficaram bem claros.
+Me avisa quando o contrato for assinado.
+Quais são as prioridades para o próximo trimestre?
+Vou encaminhar o e-mail para o setor financeiro.
+# saúde e necessidades
+Estou com dor nas costas desde ontem.
+Preciso ir ao banheiro agora.
+Estou com sede, pode pegar um copo d'água?
+Minha cabeça está latejando, quero deitar um pouco.
+Não estou me sentindo bem, chama a enfermeira.
+Tenho consulta com a fonoaudióloga na terça.
+Quero mudar de posição, estou desconfortável.
+Estou cansado, vamos parar por hoje.
+Pode abrir a janela? Está muito abafado.
+Prefiro comer algo leve no jantar.
