@@ -25,8 +25,8 @@
     <string name="composer_selection_a11y">%1$d caracteres selecionados</string>
 
     <!-- Edição -->
-    <string name="edit_left">◀ Cursor</string>
-    <string name="edit_right">Cursor ▶</string>
+    <string name="edit_cursor_left">Mover o cursor para a esquerda</string>
+    <string name="edit_cursor_right">Mover o cursor para a direita</string>
     <string name="edit_select_word">Selecionar palavra</string>
     <string name="edit_select_all">Selecionar tudo</string>
     <string name="edit_undo">Desfazer</string>

@@ -89,7 +89,11 @@ fun MainScreen(
             val count = state.settings.suggestionCount
             val gridRows = (count.slots + count.columns - 1) / count.columns
             // Alvos nunca abaixo de 48dp; reduz até o tamanho preferido caber sem cortar.
-            val boardShare = if (landscape) 0.5f else 0.36f
+            // No modo teclado a fatia é menor: o texto precisa de 2 a 3 linhas visíveis acima dele.
+            val boardShare = when {
+                predictive -> if (landscape) 0.5f else 0.36f
+                else -> if (landscape) 0.38f else 0.3f
+            }
             val rows = if (predictive) gridRows + 2 else KEYBOARD_ROWS
             val cellHeight = ((maxHeight * boardShare - KEY_GAP * (rows - 1)) / rows).coerceIn(MinTarget, target)
             if (landscape) {
@@ -263,16 +267,18 @@ private fun EditTools(state: CommunicationUiState, viewModel: CommunicationViewM
     // Altura intrínseca: todos os botões da linha ficam com a altura do maior rótulo.
     Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         val cell = Modifier.fillMaxHeight()
-        BigButton(stringResource(R.string.edit_left), { viewModel.moveCursor(CursorMove.LEFT) }, cell.weight(1f), minHeight = height)
-        BigButton(stringResource(R.string.edit_right), { viewModel.moveCursor(CursorMove.RIGHT) }, cell.weight(1f), minHeight = height)
-        BigButton(stringResource(R.string.edit_select_word), viewModel::selectWord, cell.weight(1.3f), minHeight = height)
-        BigButton(stringResource(R.string.edit_select_all), viewModel::selectAll, cell.weight(1.3f), minHeight = height)
-        BigButton(stringResource(R.string.edit_undo), viewModel::undo, cell.weight(1.2f), enabled = editor?.canUndo == true, minHeight = height, icon = R.drawable.ic_undo)
-        BigButton(stringResource(R.string.edit_redo), viewModel::redo, cell.weight(1.2f), enabled = editor?.canRedo == true, minHeight = height, icon = R.drawable.ic_redo)
+        // Botões estreitos só com ícone (o nome continua para o leitor de tela); os de texto ficam largos
+        // o bastante para o rótulo caber inteiro.
+        BigButton(stringResource(R.string.edit_cursor_left), { viewModel.moveCursor(CursorMove.LEFT) }, cell.weight(0.6f), minHeight = height, icon = R.drawable.ic_prev, iconOnly = true)
+        BigButton(stringResource(R.string.edit_cursor_right), { viewModel.moveCursor(CursorMove.RIGHT) }, cell.weight(0.6f), minHeight = height, icon = R.drawable.ic_next, iconOnly = true)
+        BigButton(stringResource(R.string.edit_select_word), viewModel::selectWord, cell.weight(1.4f), minHeight = height)
+        BigButton(stringResource(R.string.edit_select_all), viewModel::selectAll, cell.weight(1.4f), minHeight = height)
+        BigButton(stringResource(R.string.edit_undo), viewModel::undo, cell.weight(0.6f), enabled = editor?.canUndo == true, minHeight = height, icon = R.drawable.ic_undo, iconOnly = true)
+        BigButton(stringResource(R.string.edit_redo), viewModel::redo, cell.weight(0.6f), enabled = editor?.canRedo == true, minHeight = height, icon = R.drawable.ic_redo, iconOnly = true)
         BigButton(
             stringResource(R.string.mode_predictive),
             { viewModel.setInputMode(InputMode.PREDICTIVE) },
-            cell.weight(1.3f),
+            cell.weight(1.85f),
             emphasis = Emphasis.SECONDARY,
             minHeight = height,
             icon = R.drawable.ic_grid,

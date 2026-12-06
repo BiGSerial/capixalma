@@ -34,6 +34,12 @@ class NeuralContinuationsTest {
         assertFalse(NeuralContract.allowed("Eu tenho ", "Eu tenho 30 anos."))
         assertFalse(NeuralContract.allowed("Oi ", "Oi mensagem curta em português do Brasil"))
         assertFalse(NeuralContract.allowed("Oi ", "Oi 你好"))
+        // Gramática de junção: a continuação respeita o que já está escrito.
+        assertEquals(listOf("juncao_invalida"), NeuralContract.violations("Nós precisamos de ", "Nós precisamos de da água."))
+        assertFalse(NeuralContract.allowed("Eu quero o ", "Eu quero o um copo"))
+        assertFalse(NeuralContract.allowed("Eu vou ", "Eu vou para do quarto"))
+        assertTrue(NeuralContract.allowed("Nós precisamos de ", "Nós precisamos de um copo de água."))
+        assertTrue(NeuralContract.allowed("Eu quero o ", "Eu quero o meu remédio."))
         assertFalse(NeuralContract.allowed("Vamos ", "Vamos ver ver ver ver ver"))
         assertTrue(NeuralContract.allowed("Vamos ver ", "Vamos ver TV."))
         assertTrue(NeuralContract.allowed("Bom dia. ", "Bom dia. Eu quero café."))

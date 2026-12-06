@@ -1,6 +1,6 @@
 # 9. Como ajudar
 
-[← 8. Compilar e outros idiomas](08-compilar-e-idiomas.md) · [Índice](README.md)
+[← 8. Compilar e outros idiomas](08-compilar-e-idiomas.md) · [Índice](README.md) · [10. Guia para agentes de IA →](10-guia-para-ia.md)
 
 O Capixalma é feito por voluntários, para pessoas reais. Toda ajuda conta, inclusive de quem não programa.
 
@@ -45,4 +45,4 @@ Falhas de segurança ou privacidade devem ser reportadas em privado ([SECURITY.m
 
 ---
 
-[← 8. Compilar e outros idiomas](08-compilar-e-idiomas.md) · [Índice](README.md)
+[← 8. Compilar e outros idiomas](08-compilar-e-idiomas.md) · [Índice](README.md) · [10. Guia para agentes de IA →](10-guia-para-ia.md)
