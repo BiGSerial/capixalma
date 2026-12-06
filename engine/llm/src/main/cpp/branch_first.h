@@ -33,6 +33,11 @@ inline std::vector<char> linker_tokens(const llama_vocab * vocab) {
     return out;
 }
 
+// O contexto termina num conectivo (último token é " de", " o", " meu"…)?
+inline bool ends_with_linker(const std::vector<llama_token> & prompt, const std::vector<char> & linker) {
+    return !prompt.empty() && prompt.back() >= 0 && (size_t) prompt.back() < linker.size() && linker[prompt.back()];
+}
+
 inline std::vector<llama_token> pick_first(const float * logits, int n_vocab, int B, const std::vector<char> & bad,
                                            const std::vector<char> & linker, int reserve, float margin) {
     std::vector<int> idx(n_vocab);

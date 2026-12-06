@@ -50,8 +50,18 @@ public class RulePredictionEngine internal constructor(
         val learner = personal?.takeIf { request.context.usePersonal && it.enabled }
 
         val scored = HashMap<String, Scored>()
-        fun offer(form: Form, gramWeight: Double, id: String = "w:${form.key}", replace: TextRange = range, ngramHistory: Pair<String, String> = history) {
+        val lastWord = words.lastOrNull()
+        fun offer(
+            form: Form,
+            gramWeight: Double,
+            id: String = "w:${form.key}",
+            replace: TextRange = range,
+            ngramHistory: Pair<String, String> = history,
+            previous: String? = lastWord,
+        ) {
             if (prefix.isNotEmpty() && !form.folded.startsWith(prefix)) return
+            // Gramática de junção: nada de "de da", "o um", "do de", "de o" (Junction).
+            if (prefix.isEmpty() && !Junction.allows(previous, form.text.substringBefore(' '))) return
             if (state.lastWord != null && form.firstToken == state.lastWord && prefix.isEmpty()) return
             val ngram = chain(res.ngrams, ngramHistory, form)
             val mine = learner?.probability(ngramHistory.first, ngramHistory.second, form.firstToken) ?: 0.0
@@ -88,7 +98,7 @@ public class RulePredictionEngine internal constructor(
             val fuseWeight = state.weight(Slot.FUSE)
             val before = history(words.dropLast(1))
             res.contractions[state.fusePrep].orEmpty().forEach { form ->
-                offer(form, fuseWeight, id = "f:${form.key}", replace = TextRange(prepToken.start, request.cursor), ngramHistory = before)
+                offer(form, fuseWeight, id = "f:${form.key}", replace = TextRange(prepToken.start, request.cursor), ngramHistory = before, previous = words.dropLast(1).lastOrNull())
             }
         }
         // 3) Continuações que só a estatística (corpus ou uso pessoal) sustenta, e prefixos digitados.
@@ -161,9 +171,10 @@ public class RulePredictionEngine internal constructor(
         val rowSize = request.context.connectorSlots.coerceIn(0, request.limit)
         if (rowSize > 0) {
             // Linha própria de conectivos: eles saem do resto da grade.
-            val connectors = connectorRow(scored.values, rowSize, prefix, capitalize, sentenceStart, range, res)
+            val connectors = connectorRow(scored.values, rowSize, prefix, capitalize, sentenceStart, range, res, lastWord)
             val shown = connectors.mapTo(HashSet()) { it.form.key }
-            val rest = diversify(useful.filterNot { isLinker(it.form) || it.form.key in shown }, request.limit - rowSize)
+            // Linha vazia (depois de artigo, por exemplo): as posições dela voltam para as palavras.
+            val rest = diversify(useful.filterNot { isLinker(it.form) || it.form.key in shown }, request.limit - connectors.size)
             return connectors.map { it.toSuggestion(request.revision, PredictionContext.CONNECTOR_PREFIX) } +
                 rest.map { it.toSuggestion(request.revision) } + marks
         }
@@ -186,16 +197,30 @@ public class RulePredictionEngine internal constructor(
         sentenceStart: Boolean,
         range: TextRange,
         res: Resources,
+        lastWord: String?,
     ): List<Scored> {
+        val last = lastWord?.let(Junction::kind)
+        // Depois de artigo, contração, possessivo ou demonstrativo vem o nome: a linha some e o
+        // espaço volta para as palavras.
+        if (prefix.isEmpty() && last != null && last != Junction.Kind.PREP && last != Junction.Kind.FUSING_PREP) return emptyList()
         val out = ArrayList<Scored>(size)
         val seen = HashSet<String>()
-        candidates.filter { isLinker(it.form) && it.score >= CONNECTOR_MIN }
+        // As contrações que reescrevem a preposição ("de" → "da") ficam fora da linha: lado a lado
+        // com o "de" já escrito, parecem "de da" e tomam o lugar de "um", "uma"…
+        // Depois de preposição a ordem é fixa ("um, uma, uns, umas…"): previsível para quem usa.
+        if (last == null) candidates.filter { isLinker(it.form) && it.score >= CONNECTOR_MIN && !it.id.startsWith("f:") }
             .sortedWith(compareByDescending<Scored> { it.score }.thenBy { it.text })
             .forEach { if (out.size < size && seen.add(it.form.key)) out += it }
-        val defaults = if (sentenceStart) CONNECTORS_AT_START else CONNECTORS_DEFAULT
+        val defaults = when {
+            sentenceStart -> CONNECTORS_AT_START
+            last == Junction.Kind.FUSING_PREP -> CONNECTORS_AFTER_PREP
+            last != null -> CONNECTORS_AFTER_FREE_PREP
+            else -> CONNECTORS_DEFAULT
+        }
         for (key in defaults) {
             if (out.size >= size) break
             if (key in seen || (prefix.isNotEmpty() && !Text.fold(key).startsWith(prefix))) continue
+            if (prefix.isEmpty() && !Junction.allows(lastWord, key)) continue
             val form = res.lexicon.lookup(key).firstOrNull { isLinker(it) } ?: continue
             seen += key
             val text = if (capitalize) Text.capitalize(form.text) else form.text
@@ -445,6 +470,8 @@ public class RulePredictionEngine internal constructor(
         const val CONNECTOR_MIN = 0.15
         val CONNECTORS_DEFAULT = listOf("de", "um", "uma", "o", "a", "para", "com", "do", "da", "em", "no", "na")
         val CONNECTORS_AT_START = listOf("o", "a", "um", "uma", "meu", "minha", "os", "as")
+        val CONNECTORS_AFTER_PREP = listOf("um", "uma", "uns", "umas", "meu", "minha", "meus", "minhas")
+        val CONNECTORS_AFTER_FREE_PREP = listOf("o", "a", "um", "uma", "meu", "minha", "os", "as")
         val DIVERSE = setOf(Pos.VERB, Pos.INF, Pos.NOUN, Pos.ADJ)
     }
 }

@@ -167,7 +167,10 @@ Java_br_com_capixalma_engine_llm_NativeLlm_suggest(JNIEnv * env, jclass, jlong h
     int generated = 0;
 
     const float * logits = llama_get_logits_ith(e->ctx, -1);
-    std::vector<llama_token> first = capixalma::pick_first(logits, e->n_vocab, B, e->bad_first, e->linker, LINKER_BRANCHES, LINKER_MARGIN);
+    // Texto já termina em conectivo ("de", "o", "meu"…): outro conectivo logo depois quebraria a
+    // gramática ("de da", "o um") e seria descartado pelo filtro; os ramos ficam com o modelo.
+    const int reserve = capixalma::ends_with_linker(prompt, e->linker) ? 0 : LINKER_BRANCHES;
+    std::vector<llama_token> first = capixalma::pick_first(logits, e->n_vocab, B, e->bad_first, e->linker, reserve, LINKER_MARGIN);
     const int nb = (int) first.size();
     for (int b = 1; b < nb; b++) llama_memory_seq_cp(e->kv, 0, b, -1, -1);
 

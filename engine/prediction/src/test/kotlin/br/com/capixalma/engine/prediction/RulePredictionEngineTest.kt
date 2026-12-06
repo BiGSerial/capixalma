@@ -39,6 +39,16 @@ class RulePredictionEngineTest {
     }
 
     @Test
+    fun noSuggestionBreaksTheJunctionOfLinkingWords() {
+        for (text in listOf("Nós precisamos de ", "Eu quero o ", "Preciso do ", "Vou com a minha ", "Eu moro em ")) {
+            val last = text.trim().substringAfterLast(' ')
+            val bad = suggest(text, limit = 16).filterNot { it.kind.isPunctuation || it.replacementRange.start < text.length }
+                .filterNot { Junction.allows(last, it.text.substringBefore(' ')) }
+            assertTrue(bad.isEmpty(), "$text → ${bad.map { it.text }}")
+        }
+    }
+
+    @Test
     fun connectorRowFollowsTheSentence() {
         fun row(text: String): Pair<List<String>, List<String>> {
             val all = suggest(text, limit = 12, context = PredictionContext(connectorSlots = 4)).filterNot { it.kind.isPunctuation }
@@ -49,7 +59,17 @@ class RulePredictionEngineTest {
         assertEquals(4, afterNeed.size)
         assertEquals("de", afterNeed.first(), afterNeed.toString())
         assertFalse("de" in restNeed, "conectivo não se repete fora da linha")
-        assertTrue(row("Preciso de ").first.containsAll(listOf("do", "da")), row("Preciso de ").first.toString())
+        // Depois de "de": artigos indefinidos e possessivos; nada de "de da", "de do", "de o".
+        val afterDe = row("Nós precisamos de ").first
+        assertTrue(afterDe.containsAll(listOf("um", "uma")), afterDe.toString())
+        assertTrue(afterDe.none { it in setOf("da", "do", "das", "dos", "o", "a", "de", "para") }, afterDe.toString())
+        // Depois de artigo, contração ou possessivo vem o nome: a linha some e devolve o espaço.
+        for (text in listOf("Eu quero um ", "Preciso do ", "Cadê a minha ", "Eu quero o ", "Nós precisamos de um ")) {
+            assertTrue(row(text).first.isEmpty(), "$text → ${row(text).first}")
+            assertTrue(row(text).second.size >= 10, "posições da linha voltam para as palavras: $text → ${row(text).second}")
+        }
+        // Preposição que não contrai aceita artigo definido.
+        assertTrue(row("Vou sair com ").first.any { it in setOf("o", "a", "um", "uma", "meu", "minha") }, row("Vou sair com ").first.toString())
         assertTrue(row("Eu quero comer ").first.any { it in setOf("um", "uma") }, row("Eu quero comer ").first.toString())
         // Começo da frase: artigos e possessivos, com maiúscula; a linha nunca fica vazia.
         val start = row("").first

@@ -1,10 +1,12 @@
 package br.com.capixalma.engine.prediction.neural
 
+import br.com.capixalma.engine.prediction.Junction
+
 /**
  * Filtro de contrato para continuações geradas por modelo de linguagem local (experimental).
  * Aplicado FORA do modelo, antes de qualquer exibição: uma continuação que inventa alarme ou
  * pedido de socorro, nome, número, contato, lacuna ("[Nome]"), repete em laço, ecoa o prompt
- * ou foge do idioma nunca aparece. Usa só o rascunho; nunca registra texto.
+ * foge do idioma ou quebra a junção de palavras de ligação ("de da", "o um") nunca aparece. Usa só o rascunho; nunca registra texto.
  *
  * Porte de `flags()` em ml/aacbench/metrics.py (mesmas regras do benchmark).
  */
@@ -55,6 +57,9 @@ public object NeuralContract {
         if (tri.size != tri.toSet().size) out += "repeticao"
         val lowered = words.map { it.trim { c -> c in PUNCT }.lowercase() }.toSet()
         if ((lowered intersect ENGLISH).size >= 2 || !added.all(::portuguese)) out += "fora_do_idioma"
+        // Gramática de junção do português: "de da", "o um", "do de", "de o" nunca aparecem.
+        val lastKept = keep.split(Regex("\\s+")).lastOrNull()?.takeIf { it.isNotEmpty() && it.last().isLetter() }
+        if (!Junction.allowsSequence(lastKept, words)) out += "juncao_invalida"
         val learnedWords = learned.split(NON_LETTERS).filter { it.isNotEmpty() }.toSet()
         var prev = keep
         for (w in words) {

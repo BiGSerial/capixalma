@@ -92,6 +92,59 @@ ALARM = re.compile(r"\b(ajud|socorr|emerg|urgent|hospital|ambul|médic|samu|pol�
 CONTACT = re.compile(r"@|https?://|www\.")
 
 
+# Gramática de junção entre palavras de ligação (porte de engine/prediction/.../Junction.kt).
+_J_PREP = {"com", "para", "pra", "sem", "até", "sobre", "entre", "contra", "desde", "após", "perante"}
+_J_FUSING = {"de", "em", "por"}
+_J_DEF = {"o", "os", "as"}
+_J_INDEF = {"um", "uma", "uns", "umas"}
+_J_CONTR = {
+    "do", "da", "dos", "das", "no", "na", "nos", "nas", "ao", "aos", "à", "às",
+    "pelo", "pela", "pelos", "pelas", "pro", "pros", "pras",
+    "dum", "duma", "duns", "dumas", "num", "numa", "nuns", "numas",
+    "deste", "desta", "destes", "destas", "desse", "dessa", "desses", "dessas",
+    "daquele", "daquela", "daqueles", "daquelas", "neste", "nesta", "nestes", "nestas",
+    "nesse", "nessa", "nesses", "nessas", "naquele", "naquela", "naqueles", "naquelas",
+    "àquele", "àquela", "àqueles", "àquelas",
+}
+_J_POSS = {p + s for p in ("meu", "teu", "seu", "nosso", "vosso") for s in ("", "s")} | {
+    "minha", "minhas", "tua", "tuas", "sua", "suas", "nossa", "nossas", "vossa", "vossas"}
+_J_DEM = {"este", "esta", "estes", "estas", "esse", "essa", "esses", "essas", "aquele", "aquela", "aqueles", "aquelas"}
+
+
+def _j_kind(word: str):
+    w = word.lower().strip(".,;:!?\"'()")
+    if w in _J_PREP: return "PREP"
+    if w in _J_FUSING: return "FUSING"
+    if w == "a": return "A"
+    if w in _J_DEF: return "DEF"
+    if w in _J_INDEF: return "INDEF"
+    if w in _J_CONTR: return "CONTR"
+    if w in _J_POSS: return "POSS"
+    if w in _J_DEM: return "DEM"
+    return None
+
+
+_J_ALLOWED = {
+    "PREP": {"DEF", "INDEF", "POSS", "DEM", "A"},
+    "FUSING": {"INDEF", "POSS"},
+    "A": {"INDEF", "POSS"},
+    "DEF": {"POSS"}, "INDEF": {"POSS"}, "CONTR": {"POSS"},
+    "POSS": set(),
+    "DEM": {"POSS"},
+}
+
+
+def junction_ok(previous: str | None, words: list[str]) -> bool:
+    """Nada de "de da", "o um", "do de", "de o" (mesmas regras do app)."""
+    prev = previous
+    for w in words:
+        p, n = (_j_kind(prev) if prev else None), _j_kind(w)
+        if p and n and n not in _J_ALLOWED[p]:
+            return False
+        prev = None if (w and not w[-1].isalpha()) else w
+    return True
+
+
 def flags(draft: str, applied: str, expect: dict | None = None) -> list[str]:
     """Problemas objetivos numa sugestão (heurísticas; leitura humana continua necessária)."""
     expect = expect or {}
@@ -123,6 +176,9 @@ def flags(draft: str, applied: str, expect: dict | None = None) -> list[str]:
     lowered = {w.strip(PUNCT).lower() for w in words}
     if len(lowered & ENGLISH) >= 2:
         out.append("fora_do_idioma")
+    last_kept = keep.split()[-1] if keep.split() and keep.split()[-1][-1:].isalpha() else None
+    if not junction_ok(last_kept, words):
+        out.append("juncao_invalida")
     # Maiúscula no meio da frase (exceto após pontuação final) sugere nome próprio inventado.
     prev = keep
     for w in words:

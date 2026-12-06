@@ -174,7 +174,7 @@ int main(int argc, char ** argv) {
 
         // 3. Primeiros tokens dos ramos.
         const float * logits = llama_get_logits_ith(ctx, -1);
-        std::vector<llama_token> first = capixalma::pick_first(logits, n_vocab, B, bad_first, linker, linkers, (float) linker_margin);
+        std::vector<llama_token> first = capixalma::pick_first(logits, n_vocab, B, bad_first, linker, capixalma::ends_with_linker(prompt, linker) ? 0 : linkers, (float) linker_margin);
         const int nb = (int) first.size();
         for (int b = 1; b < nb; b++) llama_memory_seq_cp(kv, 0, b, -1, -1);
 
