@@ -13,12 +13,14 @@ Guia completo do aplicativo: o que ele faz, como funciona por dentro, o que guar
 | 7 | [O que já fizemos](07-historico.md): linha do tempo e resultados medidos | todos |
 | 8 | [Compilar e outros idiomas](08-compilar-e-idiomas.md): build, IA, mapa para traduzir o sistema | desenvolvedores |
 | 9 | [Como ajudar](09-como-ajudar.md): com ou sem programar | todos |
+| 10 | [Guia para agentes de IA](10-guia-para-ia.md): mapa do código, fluxo, regras invioláveis, onde mexer | assistentes de IA, quem está chegando ao código |
 
 ## Documentos de referência
 
 - Decisões de arquitetura: [ADRs](../adr/)
 - Arquitetura: [architecture.md](../architecture.md); requisitos: [requirements.md](../requirements.md); planejamento: [roadmap.md](../roadmap.md)
 - Ambiente de desenvolvimento: [development.md](../development.md)
+- **[Benchmarks com gráficos](../benchmarks.md)**
 - Relatórios: [predição lexical](../predictive-communication-report.md), [benchmark da IA](../llm-benchmark-report.md), [teste com usuário](../llm-patient-pilot.md)
 - [Manifesto](../../MANIFESTO.md), [Privacidade](../../PRIVACY.md), [Segurança](../../SECURITY.md), [Contribuição](../../CONTRIBUTING.md)
 

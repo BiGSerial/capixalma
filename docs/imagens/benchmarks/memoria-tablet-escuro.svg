@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="296" viewBox="0 0 760 296" role="img" aria-labelledby="t d" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'>
+<title id="t">Memória própria da IA no tablet</title><desc id="d">Samsung SM-P619 (Snapdragon 720G, ~3,4 GiB visíveis). Menor é melhor.</desc>
+<rect width="760" height="296" rx="12" fill="#191919"/>
+<text x="24" y="36" font-size="18" font-weight="600" fill="#efefef">Memória própria da IA no tablet</text>
+<text x="24" y="60" font-size="13" fill="#9c9c9c">Samsung SM-P619 (Snapdragon 720G, ~3,4 GiB visíveis). Menor é melhor.</text>
+<line x1="300.0" y1="78" x2="300.0" y2="244" stroke="#303030" stroke-width="1"/>
+<text x="300.0" y="260" font-size="11" fill="#9c9c9c" text-anchor="middle" style="font-variant-numeric: tabular-nums">0 MB</text>
+<line x1="397.5" y1="78" x2="397.5" y2="244" stroke="#303030" stroke-width="1"/>
+<text x="397.5" y="260" font-size="11" fill="#9c9c9c" text-anchor="middle" style="font-variant-numeric: tabular-nums">200 MB</text>
+<line x1="495.0" y1="78" x2="495.0" y2="244" stroke="#303030" stroke-width="1"/>
+<text x="495.0" y="260" font-size="11" fill="#9c9c9c" text-anchor="middle" style="font-variant-numeric: tabular-nums">400 MB</text>
+<line x1="592.5" y1="78" x2="592.5" y2="244" stroke="#303030" stroke-width="1"/>
+<text x="592.5" y="260" font-size="11" fill="#9c9c9c" text-anchor="middle" style="font-variant-numeric: tabular-nums">600 MB</text>
+<line x1="690.0" y1="78" x2="690.0" y2="244" stroke="#303030" stroke-width="1"/>
+<text x="690.0" y="260" font-size="11" fill="#9c9c9c" text-anchor="middle" style="font-variant-numeric: tabular-nums">800 MB</text>
+<text x="288" y="109.0" font-size="13" font-weight="400" fill="#efefef" text-anchor="end">Rodada 2: Q4_K_M, sem mmap (total)</text>
+<path d="M300,93.0 H645.5375 Q649.5375,93.0 649.5375,97.0 V111.0 Q649.5375,115.0 645.5375,115.0 H300 Z" fill="#4d4d4d"><title>Rodada 2: Q4_K_M, sem mmap (total): 717 MB</title></path>
+<text x="657.5" y="109.0" font-size="13" font-weight="400" fill="#efefef">717 MB</text>
+<text x="288" y="149.0" font-size="13" font-weight="400" fill="#efefef" text-anchor="end">Q4_0, mmap, repack</text>
+<path d="M300,133.0 H502.7 Q506.7,133.0 506.7,137.0 V151.0 Q506.7,155.0 502.7,155.0 H300 Z" fill="#4d4d4d"><title>Q4_0, mmap, repack: 424 MB</title></path>
+<text x="514.7" y="149.0" font-size="13" font-weight="400" fill="#efefef">424 MB</text>
+<text x="288" y="189.0" font-size="13" font-weight="400" fill="#efefef" text-anchor="end">Q4_0, mmap, sem repack</text>
+<path d="M300,173.0 H328.175 Q332.175,173.0 332.175,177.0 V191.0 Q332.175,195.0 328.175,195.0 H300 Z" fill="#4d4d4d"><title>Q4_0, mmap, sem repack: 66 MB</title></path>
+<text x="340.2" y="189.0" font-size="13" font-weight="400" fill="#efefef">66 MB</text>
+<text x="288" y="229.0" font-size="13" font-weight="600" fill="#efefef" text-anchor="end">Q4_0, vocabulário reduzido</text>
+<path d="M300,213.0 H309.1625 Q313.1625,213.0 313.1625,217.0 V231.0 Q313.1625,235.0 309.1625,235.0 H300 Z" fill="#338ced"><title>Q4_0, vocabulário reduzido: 27 MB</title></path>
+<text x="321.2" y="229.0" font-size="13" font-weight="600" fill="#efefef">27 MB</text>
+<line x1="300" y1="78" x2="300" y2="244" stroke="#474747" stroke-width="1"/>
+<text x="24" y="280" font-size="11" fill="#9c9c9c">Fonte: docs/llm-benchmark-report.md (rodadas 2 e 3). Com mmap, os pesos ficam em páginas que o Android pode descartar.</text>
+</svg>

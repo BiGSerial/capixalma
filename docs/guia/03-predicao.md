@@ -66,13 +66,20 @@ O resultado também guarda a **preferência de sentido** do verbo. "Beber" prefe
    - uma palavra solta não repete o começo de uma expressão já mostrada;
    - uma mesma classe ocupa no máximo cerca de 60% das posições.
 8. **Conectivos garantidos:** até três conectivos que a gramática espera ganham lugar entre os primeiros, no máximo dois da mesma classe. Exemplos: "de", "um", "do", "com", "meu". Sem isso, "água" e "comida" escondiam o "de" depois de "Eu vou precisar".
-9. **Linha de conectivos** (ligada por padrão, só no modo Sugestões):
+9. **Gramática de junção** (`Junction.kt`): uma regra única para as palavras de ligação do português, usada pelo motor e pelo filtro da IA:
+   - depois de preposição não vem outra preposição nem contração ("de da", "de para");
+   - "de", "em", "por" e "a" com artigo definido ou demonstrativo precisam contrair ("de o" → "do", "em esse" → "nesse");
+   - depois de artigo ou contração vem nome, adjetivo ou possessivo ("o meu", "da minha"), nunca "o um" ou "do de";
+   - nenhuma sugestão quebra essas regras.
+10. **Linha de conectivos** (ligada por padrão, só no modo Sugestões):
    - a primeira linha da grade é só de conectivos: preposições, artigos, contrações e possessivos;
-   - primeiro entram os que a gramática e a estatística esperam ali, com concordância ("uma" depois de "comer"; "do", "da", "dos", "das" fundindo com "de");
-   - depois os mais comuns, para a linha nunca ficar vazia;
+   - em geral, primeiro entram os que a gramática e a estatística esperam ali, com concordância ("uma" depois de "comer"), e depois os mais comuns;
+   - depois de "de", "em" ou "por": ordem fixa "um, uma, uns, umas, meu, minha…". As contrações ("da", "do") ficam fora da linha, porque ao lado do "de" já escrito pareciam "de da";
+   - depois de "com", "para", "sem"…: "o, a, um, uma, meu, minha…";
+   - depois de artigo, contração, possessivo ou demonstrativo ("um", "do", "minha"), a linha **some** e o espaço volta para as palavras, porque ali vem o nome;
    - no começo da frase, artigos e possessivos;
    - esses conectivos não se repetem no resto da grade (`connectorSlots` em `PredictionContext`).
-10. **Pontuação:** `.`, `?`, `!` e `,` ficam numa linha fixa. A mais provável é destacada: "?" depois de "Você quer…".
+11. **Pontuação:** `.`, `?`, `!` e `,` ficam numa linha fixa. A mais provável é destacada: "?" depois de "Você quer…".
 
 Candidatos fracos demais são descartados: uma posição vazia é melhor que uma sugestão sem sentido.
 

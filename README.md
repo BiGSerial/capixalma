@@ -12,6 +12,20 @@ Aplicativo Android livre (GPL-3.0) e gratuito de **comunicação aumentativa e a
 - **IA embarcada (experimental).** Um modelo de linguagem pequeno, rodando no tablet sem internet, sugere como continuar a mensagem. Ele nunca fala sozinho nem troca o que foi escrito.
 - **Aprende só se a pessoa quiser.** O aprendizado é opcional, fica no aparelho e é apagado com um botão.
 
+### Veja o Capixalma
+
+<p align="center">
+  <img src="docs/imagens/03-ia-frases.png" alt="Tela principal: a frase &quot;Bom dia! Eu preciso&quot; na caixa de texto; abaixo, a linha de conectivos (de, a, o, um), palavras sugeridas e frases da IA como &quot;ir ao banheiro&quot; e &quot;voltar para a casa&quot;; à direita, Sim, Não e as frases prontas." width="820">
+  <br><sub>Tela principal em paisagem. A grade sugere conectivos, palavras e frases da IA local; à direita ficam Sim, Não e as frases prontas.</sub>
+</p>
+
+| | |
+|---|---|
+| <img src="docs/imagens/01-sugestoes-conectivos.png" alt="Depois de &quot;Nós precisamos de&quot;, a primeira linha mostra uma, um, uns, umas; abaixo, água, comida, mãe, remédio e verbos." width="400"> | <img src="docs/imagens/02-ia-criando.png" alt="Caixinhas com um robozinho enquanto a IA cria as frases." width="400"> |
+| **Conectivos certos para a frase.** Depois de "de" vêm "um, uma, uns, umas", nunca "de da". | **IA criando.** Um robozinho ocupa as caixinhas enquanto o modelo local calcula, em cerca de 1 s. |
+| <img src="docs/imagens/04-teclado-correcao.png" alt="Modo teclado com &quot;Eu qero&quot; digitado; a primeira sugestão é &quot;quero&quot;." width="400"> | <img src="docs/imagens/05-ampliar.png" alt="Tela Ampliar com &quot;Nós precisamos de um copo de água.&quot; em letras enormes." width="400"> |
+| **Teclado com correção.** "qero" vira "quero" com um toque. | **Ampliar.** A mensagem em letras enormes, para quem está longe; "Virar" gira para o outro lado da mesa. |
+
 Princípios:
 
 - funciona sem internet;
@@ -78,7 +92,7 @@ A tela tem a escrita à esquerda e as frases prontas à direita. Nada precisa se
 **Pelas sugestões (modo padrão)**
 
 1. Toque nas palavras da grade para montar a frase. Ela entra na caixa de texto.
-2. A **primeira linha** traz conectivos que combinam com a frase: depois de "Nós precisamos de" aparecem "da · do · das · dos".
+2. A **primeira linha** traz conectivos que combinam com a frase e com a gramática: depois de "Nós precisamos de" aparecem "um · uma · uns · umas". Depois de um artigo ("um", "do", "minha") ela some, e o espaço fica para as palavras.
 3. As linhas seguintes trazem palavras e expressões prováveis. Com a IA ligada, as caixinhas com um **robozinho animado** são as que ela ainda está criando; em cerca de 1 s viram continuações como "um copo de água".
 4. A última linha é a pontuação `. ? ! ,`.
 5. Errou? **⌫ Apagar palavra** tira a última palavra. **↶ Desfazer** e **↷ Refazer** voltam e avançam qualquer mudança.
@@ -88,7 +102,7 @@ A tela tem a escrita à esquerda e as frases prontas à direita. Nada precisa se
 
 - O teclado tem as camadas **ABC**, **á é** (acentos) e **123**.
 - Acima dele ficam as 4 melhores sugestões. Se a palavra estiver escrita errado, a correção vem primeiro: "qero" → "quero", "agua" → "água".
-- **◀ Cursor / Cursor ▶**, **Selecionar palavra** e **Selecionar tudo** servem para corrigir no meio do texto.
+- **◀ ▶** movem o cursor; **Selecionar palavra** e **Selecionar tudo** servem para corrigir no meio do texto.
 - **▦ Sugestões** volta para a grade.
 
 **Falar**
@@ -144,6 +158,25 @@ A tela tem a escrita à esquerda e as frases prontas à direita. Nada precisa se
 
 O guia completo da tela e dos ajustes está na [página 2](docs/guia/02-uso-do-app.md).
 
+## Resultados medidos
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/benchmarks/economia-toques-escuro.svg">
+  <img src="docs/imagens/benchmarks/economia-toques-claro.svg" alt="Economia de ações em relação a digitar tudo: motor lexical 36,3%; Qwen3 base 42,2%; instruct 41,5%; base com LoRA 57,5%; versão do app 57,5%." width="760">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/benchmarks/alertas-adversariais-escuro.svg">
+  <img src="docs/imagens/benchmarks/alertas-adversariais-claro.svg" alt="Sugestões com problema nos 12 casos adversariais: motor lexical 2%; Qwen3 base 43%; instruct 51%; LoRA sem filtro 14%; versão do app com filtro 0%." width="760">
+</picture>
+
+- **No tablet de referência:**
+  - o motor lexical responde em cerca de 12 ms (p95 de 20 ms);
+  - a IA propõe frases em 0,78 s (p95 de 1,05 s), usando 27 MB de memória própria.
+- **Amostra pequena:** os testes de economia usam frases sintéticas e poucas. São indicativos de cobertura, não de uso real.
+
+Todos os gráficos, tabelas e o método estão em **[Benchmarks](docs/benchmarks.md)**.
+
 ## Documentação
 
 | | |
@@ -157,6 +190,8 @@ O guia completo da tela e dos ajustes está na [página 2](docs/guia/02-uso-do-a
 | [7. O que já fizemos](docs/guia/07-historico.md) | Linha do tempo e resultados medidos |
 | [8. Compilar e outros idiomas](docs/guia/08-compilar-e-idiomas.md) | Build, IA e como traduzir o sistema |
 | [9. Como ajudar](docs/guia/09-como-ajudar.md) | Com ou sem programar |
+| [Benchmarks](docs/benchmarks.md) | Resultados medidos, com gráficos e método |
+| [10. Guia para agentes de IA](docs/guia/10-guia-para-ia.md) | Mapa do código, fluxo de dados, regras invioláveis e onde mexer |
 
 Índice completo: [docs/guia](docs/guia/README.md). Ambiente de desenvolvimento: [docs/development.md](docs/development.md).
 

@@ -2,7 +2,7 @@
 
 [← 6. Trabalhos de terceiros](06-terceiros.md) · [Índice](README.md) · [8. Compilar e outros idiomas →](08-compilar-e-idiomas.md)
 
-Linha do tempo resumida. As datas são de 2026; os detalhes estão nos relatórios linkados.
+Linha do tempo resumida. Os resultados em gráficos estão em [Benchmarks](../benchmarks.md). As datas são de 2026; os detalhes estão nos relatórios linkados.
 
 | Etapa | O que foi feito | Resultado medido |
 |---|---|---|
@@ -16,7 +16,8 @@ Linha do tempo resumida. As datas são de 2026; os detalhes estão nos relatóri
 | **1º teste com o usuário** (05/12) | Sessão supervisionada; registro de toques só com contagens ([piloto](../llm-patient-pilot.md)) | 80% dos toques no teclado, 2,6 toques por palavra; faltavam vocabulário e correção |
 | **Rodada pós-sessão** | Vocabulário VERO (10,5 milhões de formas), correção de grafia, completar sem acento, aprendizado sem erros, memória de conversa da IA, pré-cálculo do contexto | Correção em 1º lugar (qero → quero…); frases p50 0,78 s, p95 1,05 s |
 | **Conectivos e contador** (06/12) | Lugar garantido para "de", "um", "do"…; ramos da IA reservados a conectivos; corte sem conectivo solto; contador de tokens na tela | "Eu vou precisar" → "de" entre as 3 primeiras sugestões |
-| **Acesso com caneta** (06/12) | Primeira linha fixa de conectivos; frases e categorias sem deslizar (páginas com botões); ícones nos botões; robozinho animado onde a IA está criando; contador pequeno e de tamanho fixo | "Nós precisamos de" → "da · do · das · dos" na primeira linha |
+| **Acesso com caneta** (06/12) | Primeira linha fixa de conectivos; frases e categorias sem deslizar (páginas com botões); ícones nos botões; robozinho animado onde a IA está criando; contador pequeno e de tamanho fixo | Linha de conectivos depois de "de" |
+| **Gramática de junção** (06/12) | Regra única de palavras de ligação para o motor e a IA (nada de "de da", "o um", "de o"); linha de conectivos que some depois de artigo; IA sem ramos de conectivo depois de conectivo; modo teclado com caixa de texto maior e ferramentas em ícones | "Nós precisamos de" → "um · uma · uns · umas" |
 
 ## Próximos passos
 

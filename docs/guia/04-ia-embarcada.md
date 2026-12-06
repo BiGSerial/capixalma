@@ -52,7 +52,7 @@ O passo a passo completo e os números de cada rodada estão em [llm-benchmark-r
    - Por isso a primeira frase sai em menos de 1 s.
 5. **Decodificação por ramos:**
    - A partir do contexto, o modelo abre **6 ramos**: os 6 primeiros tokens mais prováveis.
-   - Até 2 ramos são reservados a **conectivos** ("de", "um", "com", "do", "para"…) que o próprio modelo considera plausíveis ali (`branch_first.h`).
+   - Até 2 ramos são reservados a **conectivos** ("de", "um", "com", "do", "para"…) que o próprio modelo considera plausíveis ali (`branch_first.h`). Se o texto já termina em conectivo ("de", "o", "meu"), não há reserva: outro conectivo ali quebraria a gramática.
    - Cada ramo é estendido em lote, sempre pelo token mais provável, por até 8 tokens.
    - O custo é fixo por chamada.
 6. **Corte:**
@@ -64,6 +64,7 @@ O passo a passo completo e os números de cada rodada estão em [llm-benchmark-r
    - inventa **número** ou **nome próprio** que a pessoa não escreveu nem falou antes;
    - inventa **alarme ou pedido de socorro** ("ajuda", "socorro", "médico", "hospital"…) que não estava no rascunho;
    - traz contato ou link, lacuna de modelo (`[Nome]`), repetição em laço, eco do prompt ou outro idioma;
+   - quebra a gramática de junção do português ("de da água", "o um copo"), com a mesma regra do motor lexical ([página 3](03-predicao.md));
    - contém **palavra que não existe** em pt-BR, conferida no dicionário VERO.
 8. **Na tela:**
    - O modelo é consultado 150 ms depois da última edição.

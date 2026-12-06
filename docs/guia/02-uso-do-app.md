@@ -33,14 +33,15 @@ Em paisagem, a escrita fica à esquerda (cerca de 60% da largura) e as frases pr
 
 **Modo Sugestões** (padrão)
 - Grade fixa com 6, 9, 12 ou 16 sugestões ([página 3](03-predicao.md)).
-- **A primeira linha é só de conectivos**, escolhidos conforme a frase: "de", "do", "da", "dos", "das", "um", "uma", "com"… No começo da frase aparecem artigos e possessivos ("O", "A", "Meu", "Minha"). É desligável em Ajustes.
+- **A primeira linha é só de conectivos**, escolhidos conforme a frase e a gramática: depois de "Nós precisamos de" aparecem "um · uma · uns · umas"; no começo da frase, "O", "A", "Meu", "Minha". Depois de um artigo ("um", "do", "minha") a linha some, e o espaço volta para as palavras. É desligável em Ajustes.
 - Embaixo, a linha de pontuação `. ? ! ,`, com a mais provável destacada.
 - Ferramentas: "Apagar palavra", "Desfazer", "Refazer" e "Teclado".
 
 **Modo Teclado**
 - Teclado próprio com as camadas ABC, "á é" e "123".
 - Faixa com as 4 melhores sugestões. Uma correção de grafia, se houver, vem primeiro.
-- Ferramentas de cursor e seleção.
+- Ferramentas: ◀ ▶ (mover o cursor), "Selecionar palavra", "Selecionar tudo", ↶ ↷ (desfazer e refazer) e "Sugestões". Os botões estreitos mostram só o ícone; o leitor de tela lê o nome completo.
+- O teclado ocupa menos altura que a grade de sugestões, para a caixa de texto continuar com 2 a 3 linhas visíveis.
 
 **Teclado físico**
 
