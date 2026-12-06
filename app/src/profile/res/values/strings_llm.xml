@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Builds de teste podem ter o protótipo de frases (ADR 0009), que também guarda mensagens faladas. -->
+    <string name="settings_learning_info">Guarda só neste aparelho as sequências de palavras das frases que você mandou falar e, se o modelo de frases estiver instalado, as últimas 20 mensagens faladas, para sugerir melhor. Nada é enviado. Desligado por padrão.</string>
+</resources>
