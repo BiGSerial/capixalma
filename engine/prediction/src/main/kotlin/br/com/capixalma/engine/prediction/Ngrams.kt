@@ -68,6 +68,8 @@ public class PersonalModel(
     private val repository: LearningRepository,
     private val clock: () -> Long = System::currentTimeMillis,
     private val halfLifeMillis: Long = 30L * 24 * 60 * 60 * 1000,
+    /** A palavra existe em pt-BR? Sequências com palavra inexistente (erro de digitação) não são aprendidas. */
+    private val isWord: (String) -> Boolean = { true },
 ) : LanguageLearner {
     @Volatile public var enabled: Boolean = false
 
@@ -77,15 +79,18 @@ public class PersonalModel(
 
     @Volatile private var contextTotals: Map<String, Int> = emptyMap()
 
+    @Volatile private var byContext: Map<String, List<LearnedSequence>> = emptyMap()
+
     /** Carrega o histórico salvo (chamar uma vez, fora da thread principal). */
     public suspend fun load() {
-        val loaded = repository.load()
+        // Sequências gravadas antes do filtro de grafia: as que têm palavra inexistente são ignoradas.
+        val loaded = repository.load().filter { e -> valid(e.key.next) && e.key.context.split(' ').all(::valid) }
         mutex.withLock { replace(loaded.associateBy { it.key }) }
     }
 
     override suspend fun learn(text: String) {
         if (!enabled) return
-        val keys = sequences(text)
+        val keys = sequences(text).filter { key -> valid(key.next) && key.context.split(' ').all(::valid) }
         if (keys.isEmpty()) return
         val now = clock()
         mutex.withLock {
@@ -126,10 +131,48 @@ public class PersonalModel(
     private fun replace(map: Map<SequenceKey, LearnedSequence>) {
         entries = map
         contextTotals = map.values.groupingBy { it.key.context }.fold(0) { acc, e -> acc + e.count }
+        byContext = map.values.groupBy { it.key.context }
+    }
+
+    private fun valid(token: String): Boolean =
+        token == Text.SENTENCE_START || token == Text.COMMA || token in SENTENCE_MARKS || isWord(token)
+
+    /**
+     * O que a pessoa costuma dizer depois de [h2] [h1]: palavras (e, quando ela repete sempre a
+     * mesma sequência, expressões de até [maxWords] palavras), com a pontuação pessoal.
+     * Com `<s> <s>` dá os inícios de frase preferidos ("Eu quero", "Bom dia").
+     */
+    internal fun continuations(h2: String, h1: String, limit: Int, maxWords: Int = 3): List<Pair<List<String>, Double>> {
+        val map = byContext
+        if (map.isEmpty()) return emptyList()
+        val firsts = (map["$h2 $h1"].orEmpty() + map[h1].orEmpty())
+            .map { it.key.next }
+            .filter { it != Text.COMMA && it !in SENTENCE_MARKS }
+            .distinct()
+            .map { it to probability(h2, h1, it) }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .take(limit)
+        return firsts.map { (first, p) ->
+            val words = mutableListOf(first)
+            var prev2 = h1
+            while (words.size < maxWords) {
+                val last = words.last()
+                val options = map["$prev2 $last"].orEmpty()
+                val total = options.sumOf { it.count }
+                val best = options.maxByOrNull { it.count } ?: break
+                if (best.count < 2 || best.count < total * CHAIN_SHARE || best.key.next == Text.COMMA || best.key.next in SENTENCE_MARKS) break
+                words += best.key.next
+                prev2 = last
+            }
+            words to p
+        }
     }
 
     internal companion object {
         private const val BACKOFF = 0.5
+        private const val CHAIN_SHARE = 0.6
+        private val SENTENCE_MARKS = setOf(".", "!", "?")
 
         /** Sequências (contexto de 1 e 2 palavras → próxima) de cada frase do texto. */
         fun sequences(text: String): List<SequenceKey> = Text.sentences(text).flatMap { sentence ->

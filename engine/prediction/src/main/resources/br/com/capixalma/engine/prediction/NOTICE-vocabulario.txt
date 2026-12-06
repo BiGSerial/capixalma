@@ -1,0 +1,4 @@
+pt-BR.words e pt-BR.dawg derivam do dicionário pt-BR do projeto VERO (LibreOffice/dictionaries,
+pt_BR.dic e pt_BR.aff), licenciado sob GNU LGPL versão 3 e Mozilla Public License.
+Formas expandidas por ml/scripts/expand_hunspell.py; frequências contadas em corpora
+sintéticos do projeto (ml/scripts/build_pt_corpus.py). Fonte: https://github.com/LibreOffice/dictionaries/tree/master/pt_BR

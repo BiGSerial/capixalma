@@ -151,6 +151,25 @@ class RulePredictionEngineTest {
     }
 
     @Test
+    fun `completa palavras fora do léxico, com ou sem acento`() {
+        assertTrue(words("Eu faço fisiot").any { it.startsWith("fisioterap") }, words("Eu faço fisiot").toString())
+        assertEquals("você", words("Obrigado, voce").first())
+        assertEquals("Água", words("Agua").first(), "sem acento, a palavra exata vem antes de \"aguarde\"")
+        assertTrue(words("Eu qer").any { it.startsWith("quer") }, "começo com erro: ${words("Eu qer")}")
+    }
+
+    @Test
+    fun `corrige a palavra anterior sem mexer no resto`() {
+        val all = suggest("Eu qero ")
+        val first = all.first()
+        assertEquals("quero", first.text)
+        assertEquals(3, first.replacementRange.start)
+        assertEquals(7, first.replacementRange.endExclusive)
+        assertTrue(suggest("Fui com o Juca ").none { it.id.startsWith("c:") }, "nome no meio da frase não é corrigido")
+        assertTrue(suggest("Eu quero ").none { it.id.startsWith("c:") })
+    }
+
+    @Test
     fun `outro idioma não recebe sugestões`() = runBlocking {
         assertTrue(engine.suggest(PredictionRequest("en-US", "I ", 1, 2, 5)).isEmpty())
     }
@@ -158,5 +177,5 @@ class RulePredictionEngineTest {
 
 /** Motor compartilhado entre testes (léxico carregado uma vez). */
 internal object SharedEngine {
-    val engine: RulePredictionEngine by lazy { RulePredictionEngine().also { it.warmUp() } }
+    val engine: RulePredictionEngine by lazy { RulePredictionEngine().also { it.warmUp(); it.warmUpVocabulary() } }
 }
