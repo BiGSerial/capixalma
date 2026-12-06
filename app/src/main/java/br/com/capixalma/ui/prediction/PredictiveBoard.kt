@@ -1,5 +1,22 @@
 package br.com.capixalma.ui.prediction
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +26,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
@@ -21,11 +42,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.capixalma.R
 import br.com.capixalma.communication.PredictionUi
+import br.com.capixalma.core.domain.prediction.EngineActivity
 import br.com.capixalma.core.domain.prediction.Suggestion
 import br.com.capixalma.core.domain.prediction.SuggestionSlots
 import br.com.capixalma.ui.components.BigButton
 import br.com.capixalma.ui.components.Emphasis
 import br.com.capixalma.ui.theme.MinTarget
+import kotlinx.coroutines.flow.StateFlow
+import java.util.Locale
 
 /** Ordem fixa da linha de pontuação. */
 val PUNCTUATION_MARKS: List<String> = listOf(".", "?", "!", ",")
@@ -62,6 +86,9 @@ fun SuggestionGrid(
                     val cell = Modifier.weight(1f).fillMaxHeight().heightIn(min = cellHeight)
                     if (index < slotCount && suggestion != null) {
                         SuggestionButton(suggestion, index, { onSelect(index) }, cell)
+                    } else if (index < slotCount && prediction.aiPending && index >= prediction.connectorRow) {
+                        // A IA está criando uma sugestão para esta posição.
+                        AiThinkingCell(cell.semantics { testTag = "${SuggestionSlots.targetId(index)}.ai" })
                     } else {
                         // Posição vazia: ocupa o mesmo espaço e não recebe foco.
                         Box(cell.semantics { testTag = "${SuggestionSlots.targetId(index)}.empty" })
@@ -141,3 +168,64 @@ fun SuggestionStrip(suggestions: List<Suggestion>, count: Int, height: Dp, onSel
 }
 
 private val GAP = 6.dp
+
+/** Robô animado (balança e pulsa) numa posição que a IA ainda está preenchendo. */
+@Composable
+private fun AiThinkingCell(modifier: Modifier) {
+    val transition = rememberInfiniteTransition(label = "ai")
+    val lift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = -6f,
+        animationSpec = infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "lift",
+    )
+    val glow by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "glow",
+    )
+    val label = stringResource(R.string.ai_creating)
+    Box(
+        modifier = modifier
+            .border(2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_robot),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = glow),
+            modifier = Modifier.size(36.dp).graphicsLayer { translationY = lift * density },
+        )
+    }
+}
+
+/**
+ * Contador discreto do protótipo de IA (tokens do contexto e gerados, tempo). Tamanho fixo:
+ * não acompanha o ajuste "Tamanho do texto", que é para a interface de uso da pessoa.
+ * Não é região viva: o leitor de tela não anuncia cada atualização.
+ */
+@Composable
+fun AiActivityLine(activity: StateFlow<EngineActivity>, modifier: Modifier = Modifier) {
+    val a by activity.collectAsState()
+    val seconds = String.format(Locale.ROOT, "%.1f", a.millis / 1000.0).replace('.', ',')
+    val text = when {
+        !a.started -> stringResource(R.string.ai_idle)
+        a.running && a.contextDone < a.contextTokens -> stringResource(R.string.ai_reading, a.contextDone, a.contextTokens, seconds)
+        a.running -> stringResource(R.string.ai_thinking, a.totalTokens, a.contextDone, a.generatedTokens, seconds)
+        a.interrupted -> stringResource(R.string.ai_interrupted, a.totalTokens, seconds)
+        else -> stringResource(R.string.ai_done, a.totalTokens, a.contextDone, a.generatedTokens, seconds)
+    }
+    val base = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale = 1f)) {
+        Text(
+            text = text,
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+            maxLines = 1,
+            modifier = modifier.semantics { testTag = "ai.activity" },
+        )
+    }
+}

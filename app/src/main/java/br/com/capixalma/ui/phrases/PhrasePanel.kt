@@ -1,16 +1,20 @@
 package br.com.capixalma.ui.phrases
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +46,7 @@ fun YesNoRow(onYes: () -> Unit, onNo: () -> Unit, modifier: Modifier = Modifier)
             emphasis = Emphasis.SECONDARY,
             minHeight = LocalTargetSize.current + 16.dp,
             modifier = Modifier.weight(1f).semantics { contentDescription = yesA11y },
+            icon = R.drawable.ic_yes,
         )
         BigButton(
             label = stringResource(R.string.no),
@@ -49,10 +54,15 @@ fun YesNoRow(onYes: () -> Unit, onNo: () -> Unit, modifier: Modifier = Modifier)
             emphasis = Emphasis.DANGER,
             minHeight = LocalTargetSize.current + 16.dp,
             modifier = Modifier.weight(1f).semantics { contentDescription = noA11y },
+            icon = R.drawable.ic_no,
         )
     }
 }
 
+/**
+ * Categorias sempre todas à vista, quebrando em linhas: nada de rolar de lado (quem usa caneta
+ * capacitiva ou tem pouco movimento nem sempre consegue deslizar).
+ */
 @Composable
 fun CategoryTabs(
     categories: List<PhraseCategory>,
@@ -61,8 +71,12 @@ fun CategoryTabs(
     modifier: Modifier = Modifier,
 ) {
     val tabs = listOf(CommunicationUiState.FAVORITES to stringResource(R.string.favorites)) + categories.map { it.id to it.name }
-    LazyRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(tabs, key = { it.first }) { (id, name) ->
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        tabs.forEach { (id, name) ->
             FilterChip(
                 selected = id == selectedId,
                 onClick = { onSelect(id) },
@@ -77,12 +91,18 @@ fun CategoryTabs(
     }
 }
 
+/**
+ * Frases em páginas do tamanho do espaço disponível, sem rolagem: quando não cabem todas,
+ * a última linha vira "◀ Anteriores · 1 de 3 · Mais frases ▶" (botões grandes, que dão a volta
+ * do fim para o começo). Trocar de categoria volta à primeira página.
+ */
 @Composable
 fun PhraseGrid(
     phrases: List<Phrase>,
     tapSpeaks: Boolean,
     onPhrase: (Phrase) -> Unit,
     modifier: Modifier = Modifier,
+    pageKey: Any? = null,
 ) {
     if (phrases.isEmpty()) {
         Text(
@@ -93,22 +113,64 @@ fun PhraseGrid(
         return
     }
     val actionA11y = stringResource(if (tapSpeaks) R.string.phrase_speak_a11y else R.string.phrase_insert_a11y)
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 200.dp),
-        modifier = modifier,
-        contentPadding = PaddingValues(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(phrases, key = { it.id }) { phrase ->
-            BigButton(
-                label = phrase.text,
-                onClick = { onPhrase(phrase) },
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${phrase.text}. $actionA11y" },
-            )
+    val cellHeight = maxOf(LocalTargetSize.current, MinTarget)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val columns = maxOf(1, (maxWidth / PHRASE_MIN_WIDTH).toInt())
+        val rows = maxOf(1, ((maxHeight + GAP) / (cellHeight + GAP)).toInt())
+        val paged = phrases.size > rows * columns && rows > 1
+        val perPage = if (paged) (rows - 1) * columns else rows * columns
+        val pages = (phrases.size + perPage - 1) / perPage
+        var page by rememberSaveable(pageKey) { mutableIntStateOf(0) }
+        if (page >= pages) page = 0
+        val visible = phrases.drop(page * perPage).take(perPage)
+        Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+            for (row in 0 until (perPage + columns - 1) / columns) {
+                Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                    for (column in 0 until columns) {
+                        val phrase = visible.getOrNull(row * columns + column)
+                        val cell = Modifier.weight(1f).height(cellHeight)
+                        if (phrase != null) {
+                            BigButton(
+                                label = phrase.text,
+                                onClick = { onPhrase(phrase) },
+                                minHeight = cellHeight,
+                                modifier = cell.semantics { contentDescription = "${phrase.text}. $actionA11y" },
+                            )
+                        } else {
+                            Spacer(cell)
+                        }
+                    }
+                }
+            }
+            if (paged) {
+                Row(horizontalArrangement = Arrangement.spacedBy(GAP), verticalAlignment = Alignment.CenterVertically) {
+                    BigButton(
+                        label = stringResource(R.string.phrases_previous),
+                        onClick = { page = (page - 1 + pages) % pages },
+                        minHeight = cellHeight,
+                        icon = R.drawable.ic_prev,
+                        modifier = Modifier.weight(1f).height(cellHeight),
+                    )
+                    Text(
+                        text = stringResource(R.string.phrases_page, page + 1, pages),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                    BigButton(
+                        label = stringResource(R.string.phrases_next),
+                        onClick = { page = (page + 1) % pages },
+                        minHeight = cellHeight,
+                        icon = R.drawable.ic_next,
+                        modifier = Modifier.weight(1f).height(cellHeight),
+                    )
+                }
+            }
         }
     }
 }
+
+private val PHRASE_MIN_WIDTH = 200.dp
+private val GAP = 8.dp
 
 @Composable
 fun PhrasePanel(
@@ -127,6 +189,7 @@ fun PhrasePanel(
             tapSpeaks = state.settings.phraseTapSpeaks,
             onPhrase = onPhrase,
             modifier = Modifier.weight(1f),
+            pageKey = state.selectedCategoryId,
         )
     }
 }

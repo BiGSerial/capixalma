@@ -35,6 +35,7 @@ public class DataStoreSettingsRepository(private val store: DataStore<Preference
             prefs[SUGGESTION_COUNT] = next.suggestionCount.name
             prefs[SPEAKER_GENDER] = next.speakerGender.name
             prefs[LEARNING_ENABLED] = next.learningEnabled
+            prefs[CONNECTOR_ROW] = next.connectorRow
         }
     }
 
@@ -56,6 +57,7 @@ public class DataStoreSettingsRepository(private val store: DataStore<Preference
             suggestionCount = enumOrDefault(this[SUGGESTION_COUNT], defaults.suggestionCount),
             speakerGender = enumOrDefault(this[SPEAKER_GENDER], defaults.speakerGender),
             learningEnabled = this[LEARNING_ENABLED] ?: defaults.learningEnabled,
+            connectorRow = this[CONNECTOR_ROW] ?: defaults.connectorRow,
         ).sanitized()
     }
 
@@ -78,6 +80,7 @@ public class DataStoreSettingsRepository(private val store: DataStore<Preference
         val SUGGESTION_COUNT = stringPreferencesKey("suggestion_count")
         val SPEAKER_GENDER = stringPreferencesKey("speaker_gender")
         val LEARNING_ENABLED = booleanPreferencesKey("learning_enabled")
+        val CONNECTOR_ROW = booleanPreferencesKey("connector_row")
     }
 }
 

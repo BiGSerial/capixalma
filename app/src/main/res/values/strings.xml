@@ -163,6 +163,17 @@
     <string name="settings_android_tts_status">Android TTS (contingência): %1$s</string>
     <!-- Comunicação preditiva (ADR 0008) -->
     <string name="prediction_grid">Sugestões de palavras</string>
+    <string name="settings_connector_row">Primeira linha com conectivos da frase (de, do, um, com…)</string>
+    <string name="ai_creating">IA criando sugestão</string>
+    <string name="phrases_previous">Anteriores</string>
+    <string name="phrases_next">Mais frases</string>
+    <string name="phrases_page">%1$d de %2$d</string>
+    <!-- Protótipo de frases com modelo local: contador de tokens (só aparece com o modelo instalado). -->
+    <string name="ai_idle">IA pronta</string>
+    <string name="ai_reading">IA lendo o contexto… %1$d de %2$d tokens · %3$s s</string>
+    <string name="ai_thinking">IA pensando… %1$d tokens (%2$d do contexto, %3$d gerados) · %4$s s</string>
+    <string name="ai_done">IA: %1$d tokens (%2$d do contexto, %3$d gerados) em %4$s s</string>
+    <string name="ai_interrupted">IA interrompida após %1$d tokens (%2$s s): você continuou escrevendo</string>
     <string name="prediction_suggestion_a11y">Sugestão: %1$s. Toque para acrescentar ao texto</string>
     <string name="prediction_mark_recommended">%1$s, sugerido</string>
     <string name="prediction_delete_word">Apagar palavra</string>

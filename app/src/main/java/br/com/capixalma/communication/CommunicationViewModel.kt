@@ -12,6 +12,7 @@ import br.com.capixalma.core.domain.input.InputAction
 import br.com.capixalma.core.domain.phrases.Phrase
 import br.com.capixalma.core.domain.phrases.PhraseCategory
 import br.com.capixalma.core.domain.phrases.PhraseRepository
+import br.com.capixalma.core.domain.prediction.EngineActivity
 import br.com.capixalma.core.domain.prediction.LanguageLearner
 import br.com.capixalma.core.domain.prediction.PredictionContext
 import br.com.capixalma.core.domain.prediction.PredictionEngine
@@ -78,6 +79,10 @@ data class PredictionUi(
     val recommendedMark: String? = null,
     /** Revisão do rascunho para a qual as sugestões foram calculadas. */
     val revision: Long = -1,
+    /** Posições iniciais (primeira linha) reservadas aos conectivos da frase; 0 = sem linha. */
+    val connectorRow: Int = 0,
+    /** A IA está criando sugestões: as posições vazias depois da linha de conectivos são dela. */
+    val aiPending: Boolean = false,
 )
 
 data class CommunicationUiState(
@@ -133,9 +138,14 @@ class CommunicationViewModel(
     private val neural: PredictionEngine? = null,
     /** Registro local de uso (só contagens, nunca texto); só existe no protótipo de frases. */
     private val usage: br.com.capixalma.usage.UsageRecorder? = null,
+    /** Atividade do motor opcional (contador de tokens na tela); null sem o protótipo. */
+    neuralActivity: StateFlow<EngineActivity>? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CommunicationUiState())
     val state: StateFlow<CommunicationUiState> = _state.asStateFlow()
+
+    /** Separado de [state]: muda ~10×/s durante o cálculo e só o indicador o observa. */
+    val aiActivity: StateFlow<EngineActivity>? = neuralActivity
 
     private val pendingSave = MutableStateFlow<StoredDraft?>(null)
     private var attentionTimeout: Job? = null
@@ -200,6 +210,8 @@ class CommunicationViewModel(
                         speakerGender = s.settings.speakerGender,
                         capitalizeSentenceStart = s.settings.autoCapitalize,
                         usePersonal = s.settings.learningEnabled,
+                        // Linha de conectivos só na grade (o modo teclado mostra a faixa das melhores).
+                        connectorSlots = if (s.settings.connectorRow && s.settings.inputMode == InputMode.PREDICTIVE) s.settings.suggestionCount.columns else 0,
                     ),
                     ready = ready,
                 )
@@ -220,20 +232,30 @@ class CommunicationViewModel(
                     emptyList()
                 }
                 metrics("prediction_latency", (clock() - started) / 1_000_000)
+                val row = if (result.any { it.id.startsWith(PredictionContext.CONNECTOR_PREFIX) }) key.context.connectorSlots else 0
+                // Com a IA, metade das posições livres fica reservada a ela (o robô aparece ali).
+                val aiSlots = if (neural != null && !_state.value.speech.speaking) maxOf(1, (key.slots - row) / 2) else 0
                 _state.update { current ->
                     if (current.editor?.revision != key.revision) return@update current
-                    current.copy(prediction = layout(current.prediction, result, key.slots, key.revision))
+                    current.copy(prediction = layout(current.prediction, result, key.slots, key.revision, row, aiSlots))
                 }
-                if (neural != null) augment(neural, key, result)
+                if (neural != null && aiSlots > 0) {
+                    val extra = augment(neural, key)
+                    _state.update { current ->
+                        if (current.editor?.revision != key.revision) return@update current
+                        val merged = if (extra.isEmpty()) result else withNeural(result, extra, key.slots - row)
+                        current.copy(prediction = layout(current.prediction, merged, key.slots, key.revision, row))
+                    }
+                }
             }
         }
     }
 
     /** Segunda fase: frases do motor opcional. Cancelada (com o cálculo nativo) a cada nova edição. */
-    private suspend fun augment(engine: PredictionEngine, key: PredictionKey, base: List<Suggestion>) {
+    private suspend fun augment(engine: PredictionEngine, key: PredictionKey): List<Suggestion> {
         // Espera a digitação assentar: uma nova edição cancela aqui, sem custo.
         delay(NEURAL_DELAY_MS)
-        if (_state.value.speech.speaking) return
+        if (_state.value.speech.speaking) return emptyList()
         val started = clock()
         val extra = try {
             withContext(predictionDispatcher) {
@@ -246,17 +268,15 @@ class CommunicationViewModel(
             emptyList()
         }
         metrics("prediction_neural_latency", (clock() - started) / 1_000_000)
-        if (extra.isEmpty()) return
-        _state.update { current ->
-            if (current.editor?.revision != key.revision) return@update current
-            current.copy(prediction = layout(current.prediction, withNeural(base, extra, key.slots), key.slots, key.revision))
-        }
+        return extra
     }
 
     private fun visiblePhrases(): Int = _state.value.prediction.slots.count { it?.source == SuggestionSource.NEURAL }
 
+    /** [slots]: posições fora da linha de conectivos. */
     private fun withNeural(base: List<Suggestion>, extra: List<Suggestion>, slots: Int): List<Suggestion> {
-        val (marks, words) = base.partition { it.kind.isPunctuation }
+        val (marks, all) = base.partition { it.kind.isPunctuation }
+        val (connectors, words) = all.partition { it.id.startsWith(PredictionContext.CONNECTOR_PREFIX) }
         val lexical = words.map { it.text.normalizedForMatch() }.toSet()
         // Palavra isolada que o motor principal já mostra (ex.: "banheiro." × "banheiro") só ocuparia espaço.
         val added = extra.filterNot { it.kind.isPunctuation }
@@ -272,20 +292,38 @@ class CommunicationViewModel(
             rest.getOrNull(i)?.let(mixed::add)
             added.getOrNull(i)?.let(mixed::add)
         }
-        return corrections + mixed + marks
+        return connectors + corrections + mixed + marks
     }
 
     private fun String.normalizedForMatch(): String = trim().trimEnd('.', '!', '?', ',', ';', ':').lowercase()
 
-    private fun layout(previous: PredictionUi, result: List<Suggestion>, slotCount: Int, revision: Long): PredictionUi {
+    /**
+     * Distribui na grade: [row] primeiras posições só para conectivos, o resto para as demais
+     * sugestões. [aiSlots] posições ficam vazias (com o robô) até a IA responder. Cada região
+     * mantém no lugar o que continua válido ([SuggestionSlots]).
+     */
+    private fun layout(previous: PredictionUi, result: List<Suggestion>, slotCount: Int, revision: Long, row: Int = 0, aiSlots: Int = 0): PredictionUi {
         val (marks, words) = result.partition { it.kind.isPunctuation }
         val top = marks.maxByOrNull { it.score }
+        val (connectors, others) = words.partition { it.id.startsWith(PredictionContext.CONNECTOR_PREFIX) }
+        // Sem conectivos (contingência estática, prefixo digitado sem conectivo): a grade toda é das outras.
+        val rowSize = if (connectors.isEmpty()) 0 else row.coerceIn(0, slotCount)
+        val previousIds = previous.slots.map { it?.id }
+        val restCount = slotCount - rowSize
+        val slots = if (rowSize == 0) {
+            SuggestionSlots.assign(previousIds, others.take(slotCount - aiSlots), slotCount)
+        } else {
+            SuggestionSlots.assign(previousIds.take(rowSize), connectors, rowSize) +
+                SuggestionSlots.assign(previousIds.drop(rowSize), others.take(maxOf(0, restCount - aiSlots)), restCount)
+        }
         return PredictionUi(
-            slots = SuggestionSlots.assign(previous.slots.map { it?.id }, words, slotCount),
+            slots = slots,
             ranked = words,
             punctuation = marks.associateBy { it.text },
             recommendedMark = top?.takeIf { it.score >= RECOMMEND_MARK_SCORE }?.text,
             revision = revision,
+            connectorRow = rowSize,
+            aiPending = aiSlots > 0,
         )
     }
 

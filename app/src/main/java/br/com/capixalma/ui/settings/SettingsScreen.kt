@@ -306,6 +306,11 @@ private fun PredictionSettings(state: CommunicationUiState, viewModel: Communica
         onSelect = { gender -> viewModel.updateSettings { it.copy(speakerGender = gender) } },
     )
     Toggle(
+        label = stringResource(R.string.settings_connector_row),
+        checked = settings.connectorRow,
+        onChange = { value -> viewModel.updateSettings { it.copy(connectorRow = value) } },
+    )
+    Toggle(
         label = stringResource(R.string.settings_learning),
         checked = settings.learningEnabled,
         onChange = { value -> viewModel.updateSettings { it.copy(learningEnabled = value) } },

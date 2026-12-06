@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Motor previsível: sugere a próxima palavra de uma frase fixa + pontuação. */
@@ -180,6 +181,19 @@ class PredictionViewModelTest {
         settings.settings.value = UserSettings(suggestionCount = br.com.capixalma.core.domain.settings.SuggestionCount.FEW)
         val vm = viewModel(neural = PhraseEngine((1..6).map { "frase $it" }))
         advanceUntilIdle()
+        assertEquals(3, vm.state.value.prediction.slots.count { it?.source == SuggestionSource.NEURAL })
+    }
+
+    @Test
+    fun `posições da IA ficam reservadas enquanto ela calcula`() = runTest {
+        settings.settings.value = UserSettings(suggestionCount = br.com.capixalma.core.domain.settings.SuggestionCount.FEW)
+        val vm = viewModel(neural = PhraseEngine((1..6).map { "frase $it" }))
+        runCurrent()
+        val pending = vm.state.value.prediction
+        assertTrue(pending.aiPending)
+        assertEquals(3, pending.slots.count { it == null })
+        advanceUntilIdle()
+        assertFalse(vm.state.value.prediction.aiPending)
         assertEquals(3, vm.state.value.prediction.slots.count { it?.source == SuggestionSource.NEURAL })
     }
 

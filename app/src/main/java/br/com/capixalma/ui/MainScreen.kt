@@ -2,6 +2,7 @@ package br.com.capixalma.ui
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -53,6 +55,7 @@ import br.com.capixalma.ui.keyboard.CapixalmaKeyboard
 import br.com.capixalma.ui.keyboard.KEY_GAP
 import br.com.capixalma.ui.phrases.PhrasePanel
 import br.com.capixalma.ui.prediction.PunctuationRow
+import br.com.capixalma.ui.prediction.AiActivityLine
 import br.com.capixalma.ui.prediction.SuggestionGrid
 import br.com.capixalma.ui.prediction.SuggestionStrip
 import br.com.capixalma.ui.theme.LocalTargetSize
@@ -170,15 +173,16 @@ private fun PredictiveTools(state: CommunicationUiState, viewModel: Communicatio
     val editor = state.editor
     Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         val cell = Modifier.fillMaxHeight()
-        BigButton(stringResource(R.string.prediction_delete_word), viewModel::deleteWordBackward, cell.weight(1.2f), enabled = !editor?.text.isNullOrEmpty(), minHeight = height)
-        BigButton(stringResource(R.string.edit_undo), viewModel::undo, cell.weight(1f), enabled = editor?.canUndo == true, minHeight = height)
-        BigButton(stringResource(R.string.edit_redo), viewModel::redo, cell.weight(1f), enabled = editor?.canRedo == true, minHeight = height)
+        BigButton(stringResource(R.string.prediction_delete_word), viewModel::deleteWordBackward, cell.weight(1.2f), enabled = !editor?.text.isNullOrEmpty(), minHeight = height, icon = R.drawable.ic_backspace)
+        BigButton(stringResource(R.string.edit_undo), viewModel::undo, cell.weight(1f), enabled = editor?.canUndo == true, minHeight = height, icon = R.drawable.ic_undo)
+        BigButton(stringResource(R.string.edit_redo), viewModel::redo, cell.weight(1f), enabled = editor?.canRedo == true, minHeight = height, icon = R.drawable.ic_redo)
         BigButton(
             stringResource(R.string.mode_keyboard),
             { viewModel.setInputMode(InputMode.KEYBOARD) },
             cell.weight(1.2f),
             emphasis = Emphasis.SECONDARY,
             minHeight = height,
+            icon = R.drawable.ic_keyboard,
         )
     }
 }
@@ -198,10 +202,10 @@ private fun PhraseColumn(state: CommunicationUiState, viewModel: CommunicationVi
 @Composable
 private fun TopActions(viewModel: CommunicationViewModel) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BigButton(stringResource(R.string.action_attention), viewModel::startAttention, Modifier.weight(1.3f), minHeight = MinTarget + 8.dp)
-        BigButton(stringResource(R.string.action_large), { viewModel.navigate(Screen.LARGE_MESSAGE) }, Modifier.weight(1f), minHeight = MinTarget + 8.dp)
-        BigButton(stringResource(R.string.action_phrases), { viewModel.navigate(Screen.PHRASES) }, Modifier.weight(1f), minHeight = MinTarget + 8.dp)
-        BigButton(stringResource(R.string.action_settings), { viewModel.navigate(Screen.SETTINGS) }, Modifier.weight(1f), minHeight = MinTarget + 8.dp)
+        BigButton(stringResource(R.string.action_attention), viewModel::startAttention, Modifier.weight(1.3f), minHeight = MinTarget + 8.dp, icon = R.drawable.ic_bell)
+        BigButton(stringResource(R.string.action_large), { viewModel.navigate(Screen.LARGE_MESSAGE) }, Modifier.weight(1f), minHeight = MinTarget + 8.dp, icon = R.drawable.ic_zoom)
+        BigButton(stringResource(R.string.action_phrases), { viewModel.navigate(Screen.PHRASES) }, Modifier.weight(1f), minHeight = MinTarget + 8.dp, icon = R.drawable.ic_edit)
+        BigButton(stringResource(R.string.action_settings), { viewModel.navigate(Screen.SETTINGS) }, Modifier.weight(1f), minHeight = MinTarget + 8.dp, icon = R.drawable.ic_settings)
     }
 }
 
@@ -213,7 +217,11 @@ private fun ComposerBlock(
     modifier: Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Composer(editor = state.editor, onTapOffset = viewModel::setCursor, modifier = Modifier.weight(1f))
+        Box(modifier = Modifier.weight(1f)) {
+            Composer(editor = state.editor, onTapOffset = viewModel::setCursor, modifier = Modifier.fillMaxSize())
+            // Contador da IA (só no protótipo): pequeno, no canto, fora do caminho do texto.
+            viewModel.aiActivity?.let { AiActivityLine(it, Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 6.dp)) }
+        }
         SpeechStatusLine(state, speechStatus)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val hasText = !state.editor?.text.isNullOrBlank()
@@ -223,9 +231,10 @@ private fun ComposerBlock(
                 emphasis = Emphasis.PRIMARY,
                 enabled = hasText,
                 modifier = Modifier.weight(2f),
+                icon = R.drawable.ic_speak,
             )
-            BigButton(stringResource(R.string.action_stop), viewModel::stopSpeaking, Modifier.weight(1f), enabled = state.speech.speaking)
-            BigButton(stringResource(R.string.action_clear), viewModel::clearAll, Modifier.weight(1f), enabled = hasText)
+            BigButton(stringResource(R.string.action_stop), viewModel::stopSpeaking, Modifier.weight(1f), enabled = state.speech.speaking, icon = R.drawable.ic_stop)
+            BigButton(stringResource(R.string.action_clear), viewModel::clearAll, Modifier.weight(1f), enabled = hasText, icon = R.drawable.ic_delete)
         }
     }
 }
@@ -258,14 +267,15 @@ private fun EditTools(state: CommunicationUiState, viewModel: CommunicationViewM
         BigButton(stringResource(R.string.edit_right), { viewModel.moveCursor(CursorMove.RIGHT) }, cell.weight(1f), minHeight = height)
         BigButton(stringResource(R.string.edit_select_word), viewModel::selectWord, cell.weight(1.3f), minHeight = height)
         BigButton(stringResource(R.string.edit_select_all), viewModel::selectAll, cell.weight(1.3f), minHeight = height)
-        BigButton(stringResource(R.string.edit_undo), viewModel::undo, cell.weight(1.2f), enabled = editor?.canUndo == true, minHeight = height)
-        BigButton(stringResource(R.string.edit_redo), viewModel::redo, cell.weight(1.2f), enabled = editor?.canRedo == true, minHeight = height)
+        BigButton(stringResource(R.string.edit_undo), viewModel::undo, cell.weight(1.2f), enabled = editor?.canUndo == true, minHeight = height, icon = R.drawable.ic_undo)
+        BigButton(stringResource(R.string.edit_redo), viewModel::redo, cell.weight(1.2f), enabled = editor?.canRedo == true, minHeight = height, icon = R.drawable.ic_redo)
         BigButton(
             stringResource(R.string.mode_predictive),
             { viewModel.setInputMode(InputMode.PREDICTIVE) },
             cell.weight(1.3f),
             emphasis = Emphasis.SECONDARY,
             minHeight = height,
+            icon = R.drawable.ic_grid,
         )
     }
 }

@@ -7,6 +7,7 @@ import br.com.capixalma.attention.ToneAttentionSignal
 import br.com.capixalma.communication.CommunicationViewModel
 import br.com.capixalma.core.data.DataContainer
 import br.com.capixalma.core.domain.prediction.LanguageLearner
+import br.com.capixalma.core.domain.prediction.ObservableEngine
 import br.com.capixalma.core.domain.prediction.ReleasablePredictionEngine
 import br.com.capixalma.core.domain.settings.Synthesizer
 import br.com.capixalma.core.domain.settings.UserSettings
@@ -165,6 +166,7 @@ class AppContainer(context: Context) {
         predictionReady = predictionWarm.asStateFlow(),
         neural = neural,
         usage = usage,
+        neuralActivity = (neural as? ObservableEngine)?.activity,
     )
 
     /** Repassa o aprendizado a várias fontes (léxico pessoal e memória do modelo local). */
