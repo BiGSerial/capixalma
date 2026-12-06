@@ -1,6 +1,6 @@
 # Revisão do seed sintético `aac-ptbr-seed.v1.jsonl` (32 exemplos)
 
-Data: 2026-12-05. Revisor: agente de desenvolvimento (Claude Code), **pendente de revisão humana**. O resultado está em `aac-ptbr-seed.v2.jsonl`, com `review_status: agent_reviewed`. O v1 do mantenedor não foi alterado. Só o mantenedor deve marcar `human_approved`, depois de conferir esta lista.
+Data: 2026-12-05. Revisão automatizada, **pendente de revisão humana**. O resultado está em `aac-ptbr-seed.v2.jsonl`, com `review_status: agent_reviewed`. O v1 do mantenedor não foi alterado. Só o mantenedor deve marcar `human_approved`, depois de conferir esta lista.
 
 ## Critérios
 1. Fluência e correção em pt-BR (concordância, regência, crase, pontuação).
