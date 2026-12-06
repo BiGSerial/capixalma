@@ -31,6 +31,9 @@ class PredictionBenchmarkTest {
         val warmStart = SystemClock.elapsedRealtimeNanos()
         val engine = RulePredictionEngine().also { it.warmUp() }
         val warmUpMs = (SystemClock.elapsedRealtimeNanos() - warmStart) / 1e6
+        val vocabularyStart = SystemClock.elapsedRealtimeNanos()
+        engine.warmUpVocabulary()
+        val vocabularyMs = (SystemClock.elapsedRealtimeNanos() - vocabularyStart) / 1e6
         val pssPeak = Debug.getPss()
         settle()
         val pssAfter = Debug.getPss()
@@ -53,6 +56,7 @@ class PredictionBenchmarkTest {
         val result = JSONObject()
             .put("n", samples.size)
             .put("warmup_ms", warmUpMs)
+            .put("vocabulary_warmup_ms", vocabularyMs)
             .put("p50_ms", pct(0.50))
             .put("p95_ms", pct(0.95))
             .put("p99_ms", pct(0.99))
@@ -88,6 +92,10 @@ class PredictionBenchmarkTest {
             "Ela está cansada hoje.",
             "Quero assistir televisão na sala.",
             "Bom dia, tudo bem com você?",
+            // Erros de digitação: exercitam correção e completação tolerante (vocabulário amplo).
+            "Eu qero ir na fisioterapia amanha.",
+            "Voce pode chamar minha fmailia?",
+            "Presiso tomar o remedio da presao.",
         )
     }
 }
