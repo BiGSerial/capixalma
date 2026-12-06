@@ -18,6 +18,8 @@ import br.com.capixalma.core.domain.prediction.PredictionEngine
 import br.com.capixalma.core.domain.prediction.PredictionRequest
 import br.com.capixalma.core.domain.prediction.Suggestion
 import br.com.capixalma.core.domain.prediction.SuggestionSlots
+import br.com.capixalma.core.domain.prediction.SuggestionSource
+import br.com.capixalma.usage.TapKind
 import br.com.capixalma.core.domain.settings.InputMode
 import br.com.capixalma.core.domain.settings.SettingsRepository
 import br.com.capixalma.core.domain.settings.UserSettings
@@ -123,6 +125,14 @@ class CommunicationViewModel(
     private val predictionDispatcher: CoroutineDispatcher = Dispatchers.Default,
     /** Muda quando o motor fica pronto (ex.: fim do aquecimento): recalcula a tela atual. */
     private val predictionReady: StateFlow<Boolean> = MutableStateFlow(true),
+    /**
+     * Fonte opcional e lenta (ex.: modelo de linguagem local, experimental). Roda DEPOIS que as
+     * sugestões do motor principal já estão na tela, ocupa no máximo metade das posições e nunca
+     * desloca as melhores sugestões já exibidas. Pausa enquanto o app fala.
+     */
+    private val neural: PredictionEngine? = null,
+    /** Registro local de uso (só contagens, nunca texto); só existe no protótipo de frases. */
+    private val usage: br.com.capixalma.usage.UsageRecorder? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CommunicationUiState())
     val state: StateFlow<CommunicationUiState> = _state.asStateFlow()
@@ -214,9 +224,58 @@ class CommunicationViewModel(
                     if (current.editor?.revision != key.revision) return@update current
                     current.copy(prediction = layout(current.prediction, result, key.slots, key.revision))
                 }
+                if (neural != null) augment(neural, key, result)
             }
         }
     }
+
+    /** Segunda fase: frases do motor opcional. Cancelada (com o cálculo nativo) a cada nova edição. */
+    private suspend fun augment(engine: PredictionEngine, key: PredictionKey, base: List<Suggestion>) {
+        // Espera a digitação assentar: uma nova edição cancela aqui, sem custo.
+        delay(NEURAL_DELAY_MS)
+        if (_state.value.speech.speaking) return
+        val started = clock()
+        val extra = try {
+            withContext(predictionDispatcher) {
+                engine.suggest(PredictionRequest(LANGUAGE, key.text, key.revision, key.cursor, key.slots, key.context))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            // Fonte experimental: qualquer falha (inclusive de inicialização) só a desliga nesta tela.
+            emptyList()
+        }
+        metrics("prediction_neural_latency", (clock() - started) / 1_000_000)
+        if (extra.isEmpty()) return
+        _state.update { current ->
+            if (current.editor?.revision != key.revision) return@update current
+            current.copy(prediction = layout(current.prediction, withNeural(base, extra, key.slots), key.slots, key.revision))
+        }
+    }
+
+    private fun visiblePhrases(): Int = _state.value.prediction.slots.count { it?.source == SuggestionSource.NEURAL }
+
+    private fun withNeural(base: List<Suggestion>, extra: List<Suggestion>, slots: Int): List<Suggestion> {
+        val (marks, words) = base.partition { it.kind.isPunctuation }
+        val lexical = words.map { it.text.normalizedForMatch() }.toSet()
+        // Palavra isolada que o motor principal já mostra (ex.: "banheiro." × "banheiro") só ocuparia espaço.
+        val added = extra.filterNot { it.kind.isPunctuation }
+            .filterNot { ' ' !in it.text.trim() && it.text.normalizedForMatch() in lexical }
+            .take(maxOf(1, slots / 2))
+        val texts = added.map { it.text.normalizedForMatch() }.toSet()
+        val lexicalWords = words.filterNot { it.text.normalizedForMatch() in texts }.take(slots - added.size)
+        // Ranking (a faixa do teclado mostra só os primeiros): correção de grafia primeiro, depois
+        // palavras e frases alternadas. Na grade, [SuggestionSlots] mantém o que já está à vista no lugar.
+        val (corrections, rest) = lexicalWords.partition { it.id.startsWith(CORRECTION_PREFIX) }
+        val mixed = ArrayList<Suggestion>(rest.size + added.size)
+        for (i in 0 until maxOf(rest.size, added.size)) {
+            rest.getOrNull(i)?.let(mixed::add)
+            added.getOrNull(i)?.let(mixed::add)
+        }
+        return corrections + mixed + marks
+    }
+
+    private fun String.normalizedForMatch(): String = trim().trimEnd('.', '!', '?', ',', ';', ':').lowercase()
 
     private fun layout(previous: PredictionUi, result: List<Suggestion>, slotCount: Int, revision: Long): PredictionUi {
         val (marks, words) = result.partition { it.kind.isPunctuation }
@@ -236,9 +295,19 @@ class CommunicationViewModel(
      */
     fun selectSuggestion(suggestion: Suggestion, targetId: String = "suggestion.${suggestion.id}") {
         if (!guard.accept(targetId)) return
-        edit { editor ->
+        val phrasesVisible = visiblePhrases()
+        val changed = edit { editor ->
             val range = suggestion.replacementRange
             editor.applySuggestion(range.start, range.endExclusive, suggestion.text, suggestion.kind.isPunctuation, suggestion.revision) ?: editor
+        }
+        if (changed) {
+            val kind = when {
+                suggestion.kind.isPunctuation -> TapKind.PUNCTUATION
+                suggestion.source == SuggestionSource.NEURAL -> TapKind.PHRASE
+                else -> TapKind.WORD
+            }
+            val words = suggestion.text.split(' ').count { it.any(Char::isLetterOrDigit) }
+            usage?.onTap(kind, SuggestionSlots.indexOf(targetId) ?: -1, words, phrasesVisible)
         }
     }
 
@@ -250,13 +319,16 @@ class CommunicationViewModel(
     /** Pontuação da linha fixa: usa a sugestão calculada se houver; senão, insere no cursor. */
     fun insertPunctuation(mark: String) {
         if (!guard.accept("$PUNCTUATION_TARGET$mark")) return
-        edit { editor ->
+        val changed = edit { editor ->
             val cursor = editor.selection.end
             editor.applySuggestion(cursor, cursor, mark, punctuation = true, expectedRevision = editor.revision) ?: editor
         }
+        if (changed) usage?.onTap(TapKind.PUNCTUATION)
     }
 
-    fun deleteWordBackward() = edit { it.deleteWordBackward() }
+    fun deleteWordBackward() {
+        if (edit { it.deleteWordBackward() }) usage?.onTap(TapKind.DELETE)
+    }
 
     /** Alterna sugestões/teclado. O texto em composição é o mesmo nos dois modos. */
     fun setInputMode(mode: InputMode) = updateSettings { it.copy(inputMode = mode) }
@@ -310,9 +382,14 @@ class CommunicationViewModel(
     // ---- Compositor -------------------------------------------------------
 
     /** Insere exatamente o texto recebido; maiúsculas são decididas pelo teclado. */
-    fun type(text: String) = edit { it.insert(text) }
+    fun type(text: String) {
+        val phrasesVisible = visiblePhrases()
+        if (edit { it.insert(text) }) usage?.onTap(TapKind.KEY, phrasesVisible = phrasesVisible)
+    }
 
-    fun deleteBackward() = edit { it.deleteBackward() }
+    fun deleteBackward() {
+        if (edit { it.deleteBackward() }) usage?.onTap(TapKind.DELETE)
+    }
 
     fun deleteForward() = edit { it.deleteForward() }
 
@@ -324,7 +401,9 @@ class CommunicationViewModel(
 
     fun selectAll() = edit { it.selectAll() }
 
-    fun undo() = edit { it.undo() }
+    fun undo() {
+        if (edit { it.undo() }) usage?.onTap(TapKind.UNDO)
+    }
 
     fun redo() = edit { it.redo() }
 
@@ -334,10 +413,11 @@ class CommunicationViewModel(
      */
     fun clearAll() {
         if (!guard.accept(Targets.CLEAR, protected = true)) return
-        edit { it.clear() }
+        if (edit { it.clear() }) usage?.onClear()
     }
 
-    private fun edit(transform: (EditorState) -> EditorState) {
+    /** Aplica a edição; devolve se o rascunho mudou. */
+    private fun edit(transform: (EditorState) -> EditorState): Boolean {
         var changed: EditorState? = null
         _state.update { current ->
             val editor = current.editor ?: return@update current
@@ -345,6 +425,7 @@ class CommunicationViewModel(
             if (next == editor) current else current.copy(editor = next).also { changed = next }
         }
         changed?.let { pendingSave.value = StoredDraft(it.draft, it.selection) }
+        return changed != null
     }
 
     /** Grava o rascunho imediatamente (chamado quando o app sai do primeiro plano). */
@@ -359,6 +440,7 @@ class CommunicationViewModel(
     fun speakDraft(trigger: InputAction.Speak) {
         val editor = _state.value.editor ?: return
         speak(editor.text, trigger)
+        if (editor.text.isNotBlank()) usage?.onSpoken(editor.text.trim().length, editor.text.split(' ').count { it.isNotBlank() })
         // Aprendizado opt-in: só o que o usuário falou explicitamente, nunca o que foi apenas sugerido.
         val learner = learner
         if (learner != null && _state.value.settings.learningEnabled && editor.text.isNotBlank()) {
@@ -367,7 +449,10 @@ class CommunicationViewModel(
     }
 
     /** Sim, Não ou frase pronta: fala sem alterar o rascunho. */
-    fun speakText(text: String, trigger: InputAction.Speak) = speak(text, trigger)
+    fun speakText(text: String, trigger: InputAction.Speak) {
+        speak(text, trigger)
+        usage?.onQuickSpeak()
+    }
 
     private fun speak(text: String, trigger: InputAction.Speak) {
         val utterance = issuer.confirm(text, trigger, LANGUAGE) ?: return
@@ -476,6 +561,10 @@ class CommunicationViewModel(
     companion object {
         const val LANGUAGE = "pt-BR"
         const val SAVE_DEBOUNCE_MS = 300L
+        const val NEURAL_DELAY_MS = 150L
+
+        /** Id das correções de grafia do motor lexical (RulePredictionEngine). */
+        const val CORRECTION_PREFIX = "c:"
         const val ATTENTION_MAX_MS = 120_000L
         const val ATTENTION_TEST_MS = 1_500L
         const val RECOMMEND_MARK_SCORE = 0.6

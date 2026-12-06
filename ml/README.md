@@ -20,6 +20,9 @@ Ferramentas de **desenvolvimento** para `docs/roadmap/llm-prediction-preparation
 | `device/` | PoC no aparelho via adb (fora do APK): build do llama.cpp, conversão GGUF, medição |
 | `scripts/build_pt_corpus.py` | corpus sintético pt-BR gerado pelo modelo (seleção de vocabulário) |
 | `scripts/trim_vocab.py` | reduz o vocabulário do Qwen3 para pt-BR, com verificação de tokenização idêntica |
+| `scripts/expand_hunspell.py` | expande pt_BR.dic/.aff (VERO) em todas as formas flexionadas |
+| `scripts/build_wordlist.py` | gera o vocabulário do app (`pt-BR.words` com frequência e `pt-BR.dawg` com ~10,5 mi de formas) |
+| `scripts/analyze_usage.py`, `device/pull_usage.sh` | copiam e resumem os registros de toques do protótipo (só números) |
 | `device/probe/` | sonda nativa (API do llama.cpp): ramos, cache de prefixo, memória por etapa |
 | `tests/` | testes das métricas e do simulador (`python3 -I -m unittest discover -s ml/tests`) |
 

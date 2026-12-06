@@ -52,6 +52,25 @@ private class FakeLearner : LanguageLearner {
     override suspend fun size(): Int = learned.size
 }
 
+/** Fonte neural falsa: frases fixas, contando chamadas. */
+private class PhraseEngine(private val phrases: List<String>) : PredictionEngine {
+    var calls = 0
+    override suspend fun suggest(request: PredictionRequest): List<Suggestion> {
+        calls++
+        val range = TextRange(request.cursor, request.cursor)
+        return phrases.mapIndexed { i, p -> Suggestion("n:$p", range, p, SuggestionSource.NEURAL, 1_000.0 - i, request.revision, SuggestionKind.PHRASE) }
+    }
+}
+
+private class FakeUsage : br.com.capixalma.usage.UsageRecorder {
+    val taps = mutableListOf<String>()
+    val spoken = mutableListOf<Pair<Int, Int>>()
+    override fun onTap(kind: br.com.capixalma.usage.TapKind, slot: Int, words: Int, phrasesVisible: Int) { taps += "${kind.code}$slot/$words/$phrasesVisible" }
+    override fun onSpoken(chars: Int, words: Int) { spoken += chars to words }
+    override fun onClear() { taps += "clear" }
+    override fun onQuickSpeak() { taps += "quick" }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class PredictionViewModelTest {
     private val speech = FakeSpeechEngine()
@@ -60,7 +79,9 @@ class PredictionViewModelTest {
     private val learner = FakeLearner()
     private var now = 0L
 
-    private fun TestScope.viewModel(): CommunicationViewModel {
+    private val usage = FakeUsage()
+
+    private fun TestScope.viewModel(neural: PredictionEngine? = null): CommunicationViewModel {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         return CommunicationViewModel(
@@ -70,6 +91,8 @@ class PredictionViewModelTest {
             prediction = engine,
             learner = learner,
             predictionDispatcher = dispatcher,
+            neural = neural,
+            usage = usage,
         )
     }
 
@@ -102,6 +125,62 @@ class PredictionViewModelTest {
         vm.insertPunctuation("?"); advanceUntilIdle()
         assertEquals("Você pode me ajudar? ", vm.state.value.editor!!.text)
         assertTrue(speech.spoken.isEmpty(), "escolher sugestão nunca fala")
+    }
+
+    @Test
+    fun `frases neurais chegam depois, sem deslocar as palavras já exibidas e sem falar`() = runTest {
+        val phrases = PhraseEngine(listOf("pode me ajudar?", "quer água?"))
+        val vm = viewModel(neural = phrases)
+        runCurrent()
+        // Primeira fase: só o motor principal, imediatamente.
+        assertEquals("Você", vm.state.value.prediction.slots[0]?.text)
+        assertTrue(vm.state.value.prediction.slots.none { it?.source == SuggestionSource.NEURAL })
+        advanceUntilIdle()
+        val slots = vm.state.value.prediction.slots
+        assertEquals("Você", slots[0]?.text, "palavra já exibida não muda de lugar")
+        assertTrue(slots.any { it?.text == "pode me ajudar?" } && slots.any { it?.text == "quer água?" })
+        vm.choose("quer água?"); later(); advanceUntilIdle()
+        assertEquals("quer água? ", vm.state.value.editor!!.text)
+        assertTrue(speech.spoken.isEmpty(), "escolher frase sugerida nunca fala")
+    }
+
+    @Test
+    fun `registro de toques guarda tipo, posição e frases visíveis, sem texto`() = runTest {
+        val vm = viewModel(neural = PhraseEngine(listOf("pode me ajudar?")))
+        advanceUntilIdle()
+        vm.choose("Você"); later(); advanceUntilIdle()
+        val phraseSlot = vm.state.value.prediction.slots.indexOfFirst { it?.text == "pode me ajudar?" }
+        vm.selectSlot(phraseSlot); later(); advanceUntilIdle()
+        vm.undo()
+        vm.type("x")
+        vm.speakDraft(InputAction.Speak)
+        assertEquals(listOf("L0/1/1", "N$phraseSlot/3/1", "D-1/0/0"), usage.taps.take(3))
+        assertTrue(usage.taps[3].startsWith("T-1/0/"))
+        assertEquals(1, usage.spoken.size)
+    }
+
+    @Test
+    fun `ranking põe a correção primeiro e alterna palavras e frases`() = runTest {
+        val vm = viewModel(neural = PhraseEngine(listOf("frase um", "frase dois")))
+        advanceUntilIdle()
+        val ranked = vm.state.value.prediction.ranked.map { it.text }
+        assertEquals(listOf("Você", "frase um", "pode", "frase dois"), ranked.take(4))
+    }
+
+    @Test
+    fun `palavra neural igual a uma lexical já exibida não ocupa posição`() = runTest {
+        val vm = viewModel(neural = PhraseEngine(listOf("Você.", "quer água?")))
+        advanceUntilIdle()
+        val texts = vm.state.value.prediction.slots.mapNotNull { it?.text }
+        assertTrue("Você." !in texts && "Você" in texts && "quer água?" in texts, texts.toString())
+    }
+
+    @Test
+    fun `fonte neural ocupa no máximo metade das posições`() = runTest {
+        settings.settings.value = UserSettings(suggestionCount = br.com.capixalma.core.domain.settings.SuggestionCount.FEW)
+        val vm = viewModel(neural = PhraseEngine((1..6).map { "frase $it" }))
+        advanceUntilIdle()
+        assertEquals(3, vm.state.value.prediction.slots.count { it?.source == SuggestionSource.NEURAL })
     }
 
     @Test
