@@ -48,3 +48,9 @@ include(":core:data")
 include(":engine:speech")
 include(":engine:piper")
 include(":engine:prediction")
+
+// Motor experimental de frases com modelo local (llama.cpp): só com -Pcapixalma.llm=true e com o
+// código em ml/vendor/llama.cpp. Fora disso (CI, builds normais) o módulo nem existe.
+if (providers.gradleProperty("capixalma.llm").orNull == "true") {
+    include(":engine:llm")
+}

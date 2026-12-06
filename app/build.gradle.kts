@@ -110,6 +110,11 @@ dependencies {
     implementation(project(":engine:speech"))
     implementation(project(":engine:piper"))
     implementation(project(":engine:prediction"))
+    // Protótipo de frases com modelo local: só em debug/profile e só com -Pcapixalma.llm=true.
+    if (providers.gradleProperty("capixalma.llm").orNull == "true") {
+        debugImplementation(project(":engine:llm"))
+        "profileImplementation"(project(":engine:llm"))
+    }
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
     implementation(libs.androidx.core.ktx)
