@@ -18,6 +18,14 @@ public interface PredictionEngine {
 }
 
 /**
+ * Motor opcional que ocupa recursos pesados (ex.: modelo de linguagem local) e os libera sob
+ * pressão de memória. Volta a carregar sozinho no próximo pedido.
+ */
+public interface ReleasablePredictionEngine : PredictionEngine {
+    public fun release()
+}
+
+/**
  * Snapshot do rascunho no momento do pedido. Só contém texto que o usuário
  * autorizou como contexto; nenhum histórico é enviado implicitamente.
  */
