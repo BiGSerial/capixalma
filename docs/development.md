@@ -22,6 +22,8 @@ adb.exe shell am instrument -w -r br.com.capixalma.core.data.test/androidx.test.
 ```
 No Windows (PowerShell/cmd), use `gradlew.bat` com os mesmos argumentos.
 
+Protótipo de IA (frases por modelo local, fora do CI e do release): `ml/device/build_llama_android.sh` e depois `./gradlew -Pcapixalma.llm=true :app:assembleProfile`. Ver [guia, página 8](guia/08-compilar-e-idiomas.md#82-compilar-com-a-ia-protótipo).
+
 APKs: `app/build/outputs/apk/`. O build debug usa `applicationId` `br.com.capixalma.debug` e pode ser instalado junto com o release.
 
 ## Linux / WSL2
