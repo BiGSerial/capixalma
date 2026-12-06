@@ -1,6 +1,8 @@
 # Capixalma — instruções de desenvolvimento
 
-Leia integralmente [AGENTS.md](AGENTS.md), README.md, MANIFESTO.md, PRIVACY.md, SECURITY.md, docs/architecture.md, docs/requirements.md, docs/roadmap.md e docs/adr/0001-foundation.md. AGENTS.md é obrigatório.
+Leia integralmente [AGENTS.md](AGENTS.md), README.md, MANIFESTO.md, PRIVACY.md, SECURITY.md, docs/architecture.md, docs/requirements.md, docs/roadmap.md, docs/development.md, todos os ADRs em docs/adr/ e o plano da sprint autorizada (docs/sprint-NNN-plan.md). AGENTS.md é obrigatório.
+
+A Sprint 000 foi concluída (docs/sprint-000.md). As seções abaixo registram as instruções originais dela; o escopo atual é definido pelo plano da sprint autorizada pelo mantenedor.
 
 ## Primeira tarefa: Sprint 000
 1. Inspecione git status, branch, LICENSE, .gitignore e ambiente. Não descarte alterações existentes.

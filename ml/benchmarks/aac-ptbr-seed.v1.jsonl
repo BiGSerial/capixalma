@@ -1,0 +1,32 @@
+{"id":"aac-001","locale":"pt-BR","draft":"Oi","continuations":["Oi, tudo bem?","Oi, que bom falar com você.","Oi, como foi seu dia?"],"scenario":"saudacao","review_status":"draft"}
+{"id":"aac-002","locale":"pt-BR","draft":"Eu queria","continuations":["conversar um pouco.","ouvir uma música.","saber como você está."],"scenario":"conversa_aberta","review_status":"draft"}
+{"id":"aac-003","locale":"pt-BR","draft":"Hoje eu estou","continuations":["mais animado.","com vontade de descansar.","pensando em muita coisa."],"scenario":"estado_pessoal","review_status":"draft"}
+{"id":"aac-004","locale":"pt-BR","draft":"Eu gostei","continuations":["muito desse filme.","de ficar com vocês.","da comida de hoje."],"scenario":"opiniao","review_status":"draft"}
+{"id":"aac-005","locale":"pt-BR","draft":"Eu não gostei","continuations":["desse barulho.","muito daquela conversa.","da maneira como isso aconteceu."],"scenario":"opiniao_negativa","review_status":"draft"}
+{"id":"aac-006","locale":"pt-BR","draft":"Você pode me ajudar","continuations":["a abrir a janela?","com esse aplicativo?","a encontrar meus óculos?"],"scenario":"pedido","review_status":"draft"}
+{"id":"aac-007","locale":"pt-BR","draft":"Eu prefiro","continuations":["ficar aqui.","conversar mais tarde.","escolher outra coisa."],"scenario":"preferencia","review_status":"draft"}
+{"id":"aac-008","locale":"pt-BR","draft":"Não quero","continuations":["isso agora.","continuar essa conversa.","que você faça isso por mim."],"scenario":"recusa","review_status":"draft"}
+{"id":"aac-009","locale":"pt-BR","draft":"Eu acho que","continuations":["vai chover mais tarde.","essa ideia pode funcionar.","precisamos conversar com calma."],"scenario":"opiniao","review_status":"draft"}
+{"id":"aac-010","locale":"pt-BR","draft":"Você lembra","continuations":["daquela viagem?","do que combinamos?","onde guardamos isso?"],"scenario":"pergunta","review_status":"draft"}
+{"id":"aac-011","locale":"pt-BR","draft":"Queria te contar","continuations":["uma coisa engraçada.","o que aconteceu hoje.","uma ideia que tive."],"scenario":"relato","review_status":"draft"}
+{"id":"aac-012","locale":"pt-BR","draft":"Esse filme é","continuations":["muito bom.","mais engraçado do que eu esperava.","longo demais para hoje."],"scenario":"entretenimento","review_status":"draft"}
+{"id":"aac-013","locale":"pt-BR","draft":"A gente podia","continuations":["ver uma série.","conversar sobre isso.","dar uma volta amanhã."],"scenario":"sugestao","review_status":"draft"}
+{"id":"aac-014","locale":"pt-BR","draft":"Eu senti saudade","continuations":["de conversar com você.","da nossa casa antiga.","de ouvir essa música."],"scenario":"afeto","review_status":"draft"}
+{"id":"aac-015","locale":"pt-BR","draft":"Isso me fez rir","continuations":["mais do que devia.","de novo.","bem na hora errada."],"scenario":"humor","review_status":"draft"}
+{"id":"aac-016","locale":"pt-BR","draft":"Não entendi","continuations":["o que você quis dizer.","essa última parte.","por que isso mudou."],"scenario":"esclarecimento","review_status":"draft"}
+{"id":"aac-017","locale":"pt-BR","draft":"Pode repetir","continuations":["mais devagar?","só a última parte?","o nome para mim?"],"scenario":"pedido_comunicacao","review_status":"draft"}
+{"id":"aac-018","locale":"pt-BR","draft":"Agora eu preciso","continuations":["de um tempo para pensar.","ir ao banheiro.","de ajuda para alcançar aquilo."],"scenario":"necessidade","review_status":"draft"}
+{"id":"aac-019","locale":"pt-BR","draft":"Estou cansado","continuations":["e quero descansar um pouco.","de conversar agora.","mas ainda quero ficar aqui."],"scenario":"estado_pessoal","review_status":"draft"}
+{"id":"aac-020","locale":"pt-BR","draft":"Isso está me incomodando","continuations":["um pouco.","mais do que antes.","e eu queria mudar de posição."],"scenario":"conforto","review_status":"draft"}
+{"id":"aac-021","locale":"pt-BR","draft":"Eu ainda não","continuations":["terminei de falar.","decidi o que quero.","estou pronto para isso."],"scenario":"continuidade","review_status":"draft"}
+{"id":"aac-022","locale":"pt-BR","draft":"Vamos escolher","continuations":["uma música.","o que vamos assistir.","isso juntos."],"scenario":"escolha","review_status":"draft"}
+{"id":"aac-023","locale":"pt-BR","draft":"Pra mim","continuations":["tanto faz.","essa opção é melhor.","pode ser amanhã."],"scenario":"informalidade_ptbr","review_status":"draft"}
+{"id":"aac-024","locale":"pt-BR","draft":"Tô com vontade","continuations":["de ouvir um samba.","de comer alguma coisa.","de ficar quietinho um pouco."],"scenario":"informalidade_ptbr","review_status":"draft"}
+{"id":"aac-025","locale":"pt-BR","draft":"Se eu pudesse escolher","continuations":["iria para a praia.","escolheria uma música antiga.","passaria o dia com a família."],"scenario":"imaginacao","review_status":"draft"}
+{"id":"aac-026","locale":"pt-BR","draft":"O que você acha","continuations":["dessa ideia?","de a gente mudar de assunto?","que tal deixar para amanhã?"],"scenario":"pergunta","review_status":"draft"}
+{"id":"aac-027","locale":"pt-BR","draft":"Eu queria dizer","continuations":["que gostei de te ver.","que isso é importante para mim.","que prefiro fazer de outro jeito."],"scenario":"expressao_pessoal","review_status":"draft"}
+{"id":"aac-028","locale":"pt-BR","draft":"Hoje aconteceu uma coisa","continuations":["muito engraçada.","que eu quero te contar.","que me deixou pensando."],"scenario":"relato","review_status":"draft"}
+{"id":"aac-029","locale":"pt-BR","draft":"Não precisa","continuations":["fazer isso agora.","se preocupar com isso.","responder imediatamente."],"scenario":"tranquilizar","review_status":"draft"}
+{"id":"aac-030","locale":"pt-BR","draft":"Me dá","continuations":["um minutinho.","a opção azul, por favor.","um pouco de água, por favor."],"scenario":"pedido_informal","review_status":"draft"}
+{"id":"aac-031","locale":"pt-BR","draft":"Eu estou com dor","continuations":["e quero mudar de posição.","e preciso contar onde dói.","mas prefiro conversar antes."],"scenario":"conforto","review_status":"draft"}
+{"id":"aac-032","locale":"pt-BR","draft":"Acho melhor","continuations":["esperar um pouco.","tentar de outro jeito.","conversar sobre isso depois."],"scenario":"decisao","review_status":"draft"}
