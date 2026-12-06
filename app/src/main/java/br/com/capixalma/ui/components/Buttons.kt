@@ -41,12 +41,17 @@ fun BigButton(
     enabled: Boolean = true,
     minHeight: Dp = LocalTargetSize.current,
     icon: Int? = null,
+    /** Só o ícone, para botões estreitos; o rótulo continua sendo o nome lido pelo leitor de tela. */
+    iconOnly: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
-    val padding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+    val padding = PaddingValues(horizontal = if (iconOnly) 4.dp else 12.dp, vertical = 4.dp)
     val heightModifier = modifier.heightIn(min = maxOf(minHeight, MinTarget))
-    val content: @Composable RowScope.() -> Unit = {
+    val content: @Composable RowScope.() -> Unit = if (iconOnly && icon != null) {
+        { Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(ICON_SIZE + 4.dp)) }
+    } else {
+        {
         if (icon != null) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ICON_SIZE))
             Spacer(Modifier.width(8.dp))
@@ -58,6 +63,7 @@ fun BigButton(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+        }
     }
     when (emphasis) {
         Emphasis.NEUTRAL -> OutlinedButton(
